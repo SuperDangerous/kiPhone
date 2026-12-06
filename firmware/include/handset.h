@@ -1,4 +1,4 @@
-// Pocket radio interaction contract. No platform libraries or dynamic allocation.
+// kiPhone interaction contract. No platform libraries or dynamic allocation.
 #pragma once
 #include <stdint.h>
 namespace pocket {

@@ -16,11 +16,11 @@ On the static site, the side keys also accept taps and holds. In the full bench 
 
 ### Audio and questions
 
-Install FFmpeg for voice encoding and decoding. Spoken answers use the system `say` program on macOS or `espeak-ng` on Linux. For transcription, install whisper.cpp's `whisper-cli` on PATH and place `ggml-base.en.bin` in `~/.cache/pocket-relay/models/`. Set `POCKET_MODELS` to use another directory. Check `/api/health` for detected adapters. [whisper.cpp model setup](https://github.com/ggml-org/whisper.cpp#quick-start)
+Install FFmpeg for voice encoding and decoding. Spoken answers use the system `say` program on macOS or `espeak-ng` on Linux. For transcription, install whisper.cpp's `whisper-cli` on PATH and place `ggml-base.en.bin` in `~/.cache/kiphone/models/`. Set `POCKET_MODELS` to use another directory. Check `/api/health` for detected adapters. [whisper.cpp model setup](https://github.com/ggml-org/whisper.cpp#quick-start)
 
 The adult Test bench can supply a typed phrase, inject a parent reply, play delivered audio and simulate signal loss. Direct family messages bypass the question model. In the Ask channel, French municipal population questions use the bundled Insee 2023 reference table. Other questions use a signed-in Codex CLI on PATH. The relay sends the transcript and recent Ask turns to that service. Answers, clarification and explicitly addressed family messages are distinct actions. Original family audio remains playable while captioning is pending.
 
-Private recordings, receipts and the database live in the per-user Pocket Relay application data directory. On macOS this is `~/Library/Application Support/Pocket Relay`; Linux uses `$XDG_DATA_HOME/pocket-relay`. Set `POCKET_DATA` to override it and `POCKET_PORT` to change the launcher's port. Local family messages stay in a private test mailbox by default. [Optional TLS family gateway and WhatsApp adapter](gateway.md)
+Private recordings, receipts and the database live in the per-user kiPhone application data directory. On macOS this is `~/Library/Application Support/kiPhone`; Linux uses `$XDG_DATA_HOME/kiphone`. Existing installations continue to use their previous data and model directories. Set `POCKET_DATA` to override the data location and `POCKET_PORT` to change the launcher's port. Local family messages stay in a private test mailbox by default. [Optional TLS family gateway and WhatsApp adapter](gateway.md)
 
 ### Network and display simulation
 

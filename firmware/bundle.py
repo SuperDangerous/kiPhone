@@ -24,11 +24,11 @@ output.mkdir(parents=True, exist_ok=True)
 archive_path = (
     output
     / {
-        "h707": "Pocket-H707-bench.zip",
-        "h707_b31": "Pocket-H707-B31-bench.zip",
-        "h707_b31_lte": "Pocket-H707-B31-LTE.zip",
-        "h707_b29": "Pocket-H707-B29-bench.zip",
-        "h707_b29_lte": "Pocket-H707-B29-LTE.zip",
+        "h707": "kiPhone-H707-bench.zip",
+        "h707_b31": "kiPhone-H707-B31-bench.zip",
+        "h707_b31_lte": "kiPhone-H707-B31-LTE.zip",
+        "h707_b29": "kiPhone-H707-B29-bench.zip",
+        "h707_b29_lte": "kiPhone-H707-B29-LTE.zip",
     }[env]
 )
 packages = (

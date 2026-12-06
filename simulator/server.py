@@ -646,7 +646,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, ctypes.string_at(core.radio_ink_font(), core.radio_ink_font_bytes()), "application/octet-stream")
         if path == "/api/health":
             return self.jsonout(dict(
-                service="pocket-relay",
+                service="kiphone",
                 handset="B31",
                 display=[480, 800],
                 controls=["talk", "up", "select", "down"],
@@ -728,5 +728,5 @@ if __name__ == "__main__":
             threading.Thread(target=jobs, args=(ask_worker, board), daemon=True).start()
     for worker in (caption_worker, lambda: provider.run(db,lock)):
         threading.Thread(target=worker, daemon=True).start()
-    print(f"Pocket Relay on http://127.0.0.1:{args.port}", flush=True)
+    print(f"kiPhone on http://127.0.0.1:{args.port}", flush=True)
     server.serve_forever()

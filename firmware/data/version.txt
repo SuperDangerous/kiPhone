@@ -1,1 +1,1 @@
-Pocket radio filesystem, version 1
+kiPhone filesystem, version 1

@@ -16,8 +16,10 @@ def model_path():
     filename = "ggml-base.en.bin"
     if configured := os.environ.get("POCKET_MODELS"):
         return Path(configured).expanduser() / filename
-    local = Path.home() / ".cache/pocket-relay/models" / filename
-    return local
+    cache = Path.home() / ".cache"
+    current = cache / "kiphone/models" / filename
+    previous = cache / "pocket-relay/models" / filename
+    return previous if previous.is_file() and not current.is_file() else current
 
 
 MODEL = model_path()

@@ -14,7 +14,7 @@ from pathlib import Path
 def ready(url):
     try:
         with urllib.request.urlopen(url + "/api/health", timeout=1) as response:
-            return json.load(response).get("service") == "pocket-relay"
+            return json.load(response).get("service") == "kiphone"
     except (OSError, ValueError):
         return False
 
