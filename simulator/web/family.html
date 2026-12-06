@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Family inbox</title>
+<style>
+[hidden]{display:none!important}*{box-sizing:border-box}body{background:#f6f6ee;color:#193936;font:17px/1.5 system-ui;margin:0}
+main{max-width:35rem;margin:auto;padding:3rem 1.2rem}h1{font-size:2rem;line-height:1.15;margin-bottom:.8em}
+form,label{display:grid;gap:.5rem}input,button{font:inherit;padding:.65rem .85rem;border:1px solid #78958c;border-radius:.55rem}
+button{background:#17433e;color:white;cursor:pointer}button:disabled{opacity:.55}
+article{border-top:1px solid #a5b8ad;padding:1rem 0}audio{display:block;width:100%;margin-top:.5rem}
+time{display:block;color:#526761;font-size:.85rem}p{margin:.45rem 0}#status{min-height:1.5em}
+</style>
+<main><h1 id="title">Family inbox</h1>
+<form id="login"><label>Family inbox key<input id="key" type="password" autocomplete="off" required></label>
+<button>Open inbox</button></form>
+<section id="inbox" hidden><button id="record">Record a reply for the handset</button>
+<button id="retry" hidden>Retry reply</button><p id="status" role="status"></p><div id="messages"></div></section>
+</main><script>
+const el=id=>document.getElementById(id);
+let key='',rec=null,draft=null,busy=false,signature='',urls=[],timer;
+async function call(path,opts={}) {
+  const r=await fetch(path,{...opts,headers:{...opts.headers,Authorization:'Bearer '+key}});
+  if(!r.ok)throw Error(r.status===401?'Check your inbox key.':'The relay could not complete that request.');
+  return r;
+}
+async function refresh(){
+  const notes=await (await call('/v1/family')).json();
+  const version=JSON.stringify(notes);
+  if(signature===version || document.querySelector('audio') && [...document.querySelectorAll('audio')].some(a=>!a.paused))return;
+  for(const url of urls)URL.revokeObjectURL(url);urls=[];el('messages').replaceChildren();
+  signature=version;
+  if(!notes.length){el('messages').textContent='Your first voice message will appear here.';return;}
+  for(const n of notes){
+    const row=document.createElement('article'),name=document.createElement('strong'),stamp=document.createElement('time');
+    name.textContent=n.dir==='out'?'From the handset':n.heard?'Heard on the handset':'Your reply';
+    stamp.textContent=new Date(n.stamp*1000).toLocaleString();row.append(name,stamp);
+    const button=document.createElement('button');button.textContent='Listen';row.append(button);
+    button.onclick=async()=>{button.disabled=true;try {
+      const url=URL.createObjectURL(await (await call('/v1/audio/'+encodeURIComponent(n.id))).blob());urls.push(url);
+      const a=document.createElement('audio');a.controls=true;a.src=url;button.replaceWith(a);await a.play();
+    }catch(e){el('status').textContent=e.message;button.disabled=false;}};
+    el('messages').append(row);
+  }
+}
+el('login').onsubmit=async e=>{
+  e.preventDefault();key=el('key').value.trim();
+  try{const who=await(await call('/v1/me')).json();await refresh();
+    el('key').value='';el('login').hidden=true;el('inbox').hidden=false;el('title').textContent=who.who+'’s inbox';
+    setInterval(()=>refresh().catch(()=>{}),4000);
+  }catch(err){el('key').setCustomValidity(err.message);el('key').reportValidity();}
+};
+el('key').oninput=()=>el('key').setCustomValidity('');
+async function send(){
+  if(!draft || busy)return;busy=true;el('record').disabled=true;el('retry').hidden=true;
+  try{el('status').textContent='Sending your voice…';
+    await call('/v1/reply/'+draft.id,{method:'POST',headers:{'Content-Type':draft.blob.type},body:draft.blob});
+    draft=null;el('status').textContent='Your reply is in the handset inbox.';await refresh();
+  }catch(e){el('status').textContent=e.message;el('retry').hidden=false;}
+  finally{busy=false;el('record').disabled=!!draft;}
+}
+el('retry').onclick=send;
+el('record').onclick=async()=>{
+  if(rec){rec.stop();return;}
+  el('record').disabled=true;
+  let stream;
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    const recorder=new MediaRecorder(stream),chunks=[];rec=recorder;
+    recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+    recorder.onstop=async()=>{clearTimeout(timer);stream.getTracks().forEach(t=>t.stop());rec=null;
+      el('record').textContent='Record a reply for the handset';
+      draft={id:crypto.randomUUID(),blob:new Blob(chunks,{type:recorder.mimeType})};await send();};
+    recorder.start();el('record').disabled=false;el('record').textContent='Finish and send';
+    el('status').textContent='Recording';timer=setTimeout(()=>{if(rec===recorder)rec.stop();},29000);
+  }catch(e){stream?.getTracks().forEach(t=>t.stop());rec=null;el('record').disabled=false;el('status').textContent='Check microphone access and try again.';}
+};
+</script></html>

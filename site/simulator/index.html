@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f4ef">
+  <title>Handset simulator · Pocket Relay</title>
+  <link rel="stylesheet" href="simulator.css">
+</head>
+<body>
+  <header class="mast"><a href="../" aria-label="Pocket Relay home">Pocket Relay</a><a href="../">← Field guide</a></header>
+  <main>
+    <div class="workbench" tabindex="-1" aria-label="Front and button-side CAD projections">
+      <div class="front"><img src="cad/front.webp" alt="Front of the four-button handset" draggable="false">
+        <div class="glass"><canvas id="ink" width="480" height="800" aria-label="480 by 800 electronic paper display"></canvas></div>
+      </div>
+      <div class="rail" role="group" aria-label="Handset side controls">
+        <img src="cad/left.webp" alt="Button side of the handset" draggable="false">
+        <button id="talkHit" data-key="talk" aria-label="Hold Talk to record"><span>Talk</span></button>
+        <button id="upHit" data-key="up" aria-label="Up"><span>Up</span></button>
+        <button id="selectHit" data-key="select" aria-label="Select or play"><span>Select</span></button>
+        <button id="downHit" data-key="down" aria-label="Down"><span>Down</span></button>
+      </div>
+    </div>
+    <section class="guide">
+      <h1>Handset simulator</h1>
+      <p class="intro">Try the four side keys with a sample question or a family voice note. This demo runs entirely in your browser.</p>
+      <div class="reading"><span id="spokenScreen" role="status">Starting display…</span><p id="caption" aria-live="polite"></p></div>
+      <div class="controls">
+        <dl><div><dt><kbd>T</kbd></dt><dd id="hintTalk">Hold to record. Release to send.</dd></div>
+          <div><dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd id="hintNav">Browse destinations and messages.</dd></div>
+          <div><dt><kbd>Enter</kbd></dt><dd id="hintSelect">Play or stop a reply.</dd></div></dl>
+      </div>
+      <details class="settings"><summary>Demo settings</summary>
+        <label for="question">Sample question</label>
+        <select id="question"><option value="sky">Why is the sky blue?</option><option value="moon">Why does the Moon shine?</option><option value="echo">What makes an echo?</option></select>
+        <label class="mic"><input id="microphone" type="checkbox"> Use my microphone for family notes</label>
+        <p>Recordings stay in this tab. The family replies and answers are scripted. Refresh to clear the session.</p>
+      </details>
+      <noscript><p>Enable JavaScript to operate the handset.</p></noscript>
+    </section>
+  </main>
+  <script src="cad/layout.js"></script><script src="paper.js"></script><script src="demo.js"></script>
+</body>
+</html>

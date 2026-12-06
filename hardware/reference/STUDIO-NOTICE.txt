@@ -1,0 +1,9 @@
+Bambu Studio 02.09.01.70 H2D, Generic PLA and 0.20 mm Standard preset data
+in Metadata/project_settings.config comes from Bambu Lab and contributors.
+Presets and their machine macros are available as source under GNU AGPL v3.
+Upstream source and copyright notices:
+https://github.com/bambulab/BambuStudio/tree/56a57d00a591360cf41bf21383915ee5bf357be5/resources/profiles/BBL
+
+The project changes wall count, sparse infill, support, brim, wall generator
+and preview colour. The changes and package build are in hardware/cad/package.py.
+This notice applies to the preset content in the editable 3MF.

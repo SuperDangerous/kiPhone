@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#163f46" />
+    <title>Pocket Relay</title>
+    <link rel="stylesheet" href="/style.css" />
+
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <span class="brandmark" aria-hidden="true">◖)))</span> Pocket Relay
+      </div>
+      <span class="connection"
+        ><i></i><span id="link">Finding signal…</span></span
+      >
+    </header>
+    <main>
+      <section class="radio" aria-label="Interactive handset">
+        <div class="scene">
+          <canvas id="land" aria-hidden="true"></canvas>
+          <div class="viewbar">
+            <button id="framing" aria-pressed="false">See whole radio</button>
+          </div>
+          <div class="views">
+            <figure data-view="front">
+              <div class="pose front">
+                <img src="/cad/front.webp" alt="Front of the handset" />
+                <div id="screenHit" role="img" aria-label="Handset display">
+                  <canvas id="ink" width="480" height="800"></canvas>
+                </div>
+              </div>
+            </figure>
+            <figure data-view="left" hidden>
+              <div class="pose side">
+                <img
+                  src="/cad/left.webp"
+                  alt="Left side with Talk, Up, Select and Down in order"
+                /><span class="hit" id="talkHit"></span
+                ><span class="hit" id="upHit"></span><span class="hit" id="selectHit"></span><span class="hit" id="downHit"></span>
+              </div>
+            </figure>
+            <figure data-view="right" hidden>
+              <div class="pose side">
+                <img
+                  src="/cad/right.webp"
+                  alt="Right side with USB charging socket"
+                />
+              </div>
+            </figure>
+          </div>
+          <div class="viewtabs" aria-label="Handset view">
+            <button data-pose="left" aria-pressed="false">Buttons</button
+            ><button data-pose="front" aria-pressed="true">Screen</button
+            ><button data-pose="right" aria-pressed="false">
+              Charging side
+            </button>
+          </div>
+        </div>
+      </section>
+      <aside class="guide">
+        <h1>Handset keys</h1>
+        <dl class="keymap">
+          <div>
+            <dt><kbd>T</kbd></dt>
+            <dd id="hintTalk">Hold to record. Release to send.</dd>
+          </div>
+          <div>
+            <dt><kbd>Enter</kbd></dt>
+            <dd id="hintSelect">Play or stop a reply.</dd>
+          </div>
+          <div>
+            <dt><kbd>↑</kbd> <kbd>↓</kbd></dt>
+            <dd id="hintNav">Browse destinations and messages.</dd>
+          </div>
+        </dl>
+        <p id="status" role="status"></p>
+        <span class="sr-only" id="spokenScreen" aria-live="polite"></span>
+        <div id="transferInfo" hidden>
+          <strong id="transferTitle"></strong>
+          <p id="transferDetail"></p>
+        </div>
+      </aside>
+      <details class="grownups">
+        <summary>Test bench</summary>
+        <div class="settings">
+          <div>
+        <label>Voice format <select id="codec"><option>Opus</option><option>PCM</option></select></label>
+            <label for="parentWho">Simulate a reply from</label>
+            <select id="parentWho">
+              <option>Dad</option>
+              <option>Mom</option>
+            </select>
+            <p id="parentInbox"></p>
+            <button id="providerRetry" hidden>Retry WhatsApp delivery</button>
+            <audio id="parentAudio" controls preload="none" hidden aria-label="Play the voice message"></audio>
+            <form id="parent">
+              <label for="reply">Reply text</label>
+              <div class="entry">
+                <input
+                  id="reply"
+                  maxlength="450"
+                  placeholder="Write a reply"
+                  required
+                /><button>Send reply</button>
+              </div>
+              <button id="parentMic" type="button">Record voice reply</button>
+            </form>
+          </div>
+          <div>
+            <label for="coverage">Cellular simulation</label
+            ><select id="coverage">
+              <option value="good">LTE coverage</option>
+              <option value="weak">Weak LTE signal</option>
+              <option value="lost">No coverage</option>
+              <option value="sim">SIM removed</option>
+              <option value="locked">SIM locked</option>
+              <option value="denied">Registration denied</option>
+              <option value="data">Data unavailable</option>
+            </select>
+            <label for="bandwidth">Simulated uplink</label>
+            <select id="bandwidth">
+              <option value="0">Auto · 256 kb/s, weak 64 kb/s</option>
+              <option value="64">64 kb/s</option>
+              <option value="256">256 kb/s</option>
+              <option value="1000">1 Mb/s</option>
+            </select>
+            <label for="battery">Simulated battery</label>
+            <select id="battery">
+              <option value="0">Empty</option>
+              <option value="1">Low</option>
+              <option value="2">Half</option>
+              <option value="3" selected>Three quarters</option>
+              <option value="4">Full</option>
+            </select>
+            <label for="script">Microphone test phrase (optional)</label>
+            <input
+              id="script"
+              maxlength="450"
+              placeholder="Leave empty to use the microphone"
+            />
+            <button id="power">Sleep</button>
+            <p class="foot"></p>
+            <p><a id="factSource" hidden rel="noreferrer" target="_blank">Answer source</a></p>
+            <p>
+              Family messages keep your voice. Ask can use a local fact card or send the question transcript to Codex.
+            </p>
+          </div>
+        </div>
+      </details>
+    </main>
+    <script src="/paper.js"></script>
+    <script src="/cad/layout.js"></script>
+    <script src="/art.js"></script>
+    <script src="/app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "name": "pocket-relay-browser-tests",
+  "private": true,
+  "scripts": { "test": "node static_test.cjs" },
+  "devDependencies": { "playwright": "1.60.0" }
+}

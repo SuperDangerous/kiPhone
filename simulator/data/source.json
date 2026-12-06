@@ -1,0 +1,11 @@
+{
+  "publisher": "Insee",
+  "year": 2023,
+  "measure": "population municipale",
+  "scope": "France hors Mayotte",
+  "communes": 34858,
+  "url": "https://www.insee.fr/fr/statistiques/8680726",
+  "zip_sha256": "5174fc225398a4c072fb8bb5298b7ccf30c017834c7a4171f44787379d83b3f5",
+  "license": "Etalab Open Licence 2.0",
+  "license_url": "https://www.insee.fr/en/information/2409130"
+}

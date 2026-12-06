@@ -1,0 +1,4 @@
+.pio/
+/dist/
+/data/wan.cfg
+/data/ca.pem
