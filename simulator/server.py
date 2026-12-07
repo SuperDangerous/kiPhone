@@ -62,6 +62,7 @@ core.radio_paper.argtypes = [
     ctypes.c_int, ctypes.c_int, ctypes.c_int,
 ]
 core.radio_menu_icons.restype = ctypes.POINTER(ctypes.c_uint16)
+core.radio_family_faces.restype = ctypes.POINTER(ctypes.c_uint32)
 core.radio_ink_font.restype = ctypes.POINTER(ctypes.c_uint8)
 core.radio_net_name.restype = ctypes.c_char_p
 lock = threading.RLock()
@@ -642,6 +643,8 @@ class Handler(BaseHTTPRequestHandler):
         path = urlsplit(self.path).path
         if path == "/menu-icons.bin":
             return self.send(200, ctypes.string_at(core.radio_menu_icons(), core.radio_menu_icons_bytes()), "application/octet-stream")
+        if path == "/family-faces.bin":
+            return self.send(200, ctypes.string_at(core.radio_family_faces(), core.radio_family_faces_bytes()), "application/octet-stream")
         if path == "/paper-font.bin":
             return self.send(200, ctypes.string_at(core.radio_ink_font(), core.radio_ink_font_bytes()), "application/octet-stream")
         if path == "/api/health":

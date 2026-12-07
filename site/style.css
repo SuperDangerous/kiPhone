@@ -106,6 +106,8 @@ p,li{text-wrap:pretty}
 .wordmark .tittle{position:relative}
 .wordmark .tittle::after{content:"";position:absolute;left:.119em;top:.24em;width:.141em;height:.141em;border-radius:50%;background:var(--signal);transform:translateX(-50%)}
 .lead{font-size:var(--step-2);line-height:1.38;color:var(--ink-2);letter-spacing:-.012em;max-width:30ch;margin-top:28px}
+.tagline{font-size:var(--step-3);font-weight:600;line-height:1.08;letter-spacing:-.03em;color:var(--ink);max-width:17ch;margin-top:26px;text-wrap:balance}
+.tagline+.lead{margin-top:18px}
 .plate{position:relative;border-radius:var(--radius);overflow:hidden;background:var(--paper-2)}
 .plate img{display:block;width:100%;height:auto}
 /* The handset stands on the page itself, cut out with a soft shadow (tools/brand/cut-hero.py). */

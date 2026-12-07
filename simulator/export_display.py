@@ -31,6 +31,7 @@ def main():
         for name, ptr, size in [
             ("paper-font.bin", core.radio_ink_font, core.radio_ink_font_bytes),
             ("menu-icons.bin", core.radio_menu_icons, core.radio_menu_icons_bytes),
+            ("family-faces.bin", core.radio_family_faces, core.radio_family_faces_bytes),
         ]:
             (directory / name).write_bytes(ctypes.string_at(ptr(), size()))
 

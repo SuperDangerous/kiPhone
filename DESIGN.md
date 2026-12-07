@@ -59,9 +59,19 @@ The person holding kiPhone is a child. The person reading the website is usually
 - Be honest about status. Mark anything that isn't built yet as planned.
 - Don't use em dashes or arrow chains in prose. Use full sentences.
 
+## E-ink screens
+
+A child should read any screen at a glance, before they can read every word.
+
+- **Who.** The big picture and name say who the child is with. Ask is a speech bubble with a question mark.
+- **What happened.** One line under the name: "Talk to Mom", a black **New message** badge with an envelope, "Reply to Mom" with a back arrow, or "Message waiting".
+- **Which key.** Up to two rows under a rule. Each starts with the key drawn as a black key cap (**Talk**, **Select**, or the ▲▼ arrows) and ends with a short verb: "Hold to talk", "Listen", "Pick someone".
+- While something is happening (Talking, Playing, Sending), the picture becomes a sound wave or a progress bar and the rows say how to finish: "Keep holding", "Let go to send", "Stop".
+- Firmware ([paper.h](firmware/include/paper.h)) is the source. The simulator and bench draw activity screens in [paper.js](site/simulator/paper.js) with the same grid, font and key caps.
+
 ## Imagery
 
-- The hero handset stands directly on the paper, cut out of its studio backdrop with a soft shadow. Rebuild it with `python3 tools/brand/cut-hero.py` after re-rendering `site/assets/handset.webp`.
+- The hero handset stands directly on the paper, cut out of its studio backdrop with a soft shadow. Its screen shows the firmware's New message frame, painted on with `python3 tools/brand/paint-screen.py`. Rebuild the cut-out with `python3 tools/brand/cut-hero.py`, then the social card with `node tools/brand/render-og.cjs`.
 - Other product renders and CAD views sit on `--paper-2` or a pale grey-green plate.
 - The component pictures in [site/assets/parts](site/assets/parts/) are rendered from [the assembly](site/assets/handset.glb) with one camera angle and lighting. To rebuild them after a CAD change, run `npm ci` and `npm run parts` in [tools/viewer](tools/viewer/).
 - E-paper frames from [site/simulator/frames](site/simulator/frames/) render with `image-rendering: pixelated` inside a thin shell-colored bezel.

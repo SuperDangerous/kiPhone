@@ -87,11 +87,17 @@ Up and Down open the chooser and move one item. Select chooses the highlighted p
 
 Everything on the display is written for a young child: short, plain words that say what to do next. Grown-up diagnostics such as SIM and SD status stay inside the Tools page. Follow the wording rules in [DESIGN.md](../DESIGN.md#words) when adding text.
 
+Every resting screen answers three questions: who am I with (the big picture and name), what just happened (the line under the name), and which key do I press (key caps drawn like the printed keys, each with a short action).
+
 | Moment | Screen |
 | --- | --- |
-| Holding Talk | **Talking**, To Mom, "Let go to send" |
-| Playing a message | **Playing**, From Mom, "Press Select to stop" |
-| A message arrived | The person's picture with **New message** |
+| Ready to talk | Mom's picture, **Mom**, "Talk to Mom". **[Talk]** Hold to talk, **[▲▼]** Pick someone |
+| Ready to ask | The question bubble, **Ask**, "Ask a question". **[Talk]** Hold to ask |
+| A message arrived | The person's picture with a **New message** badge (**New answer** on Ask). **[Select]** Listen |
+| A message is with someone else | "Message waiting". **[▲▼]** Find it |
+| Just listened | "Reply to Mom". **[Talk]** Hold to reply, **[Select]** Play again |
+| Holding Talk | **Talking**, To Mom. **[Talk]** Keep holding, then "Let go to send" |
+| Playing a message | **Playing**, From Mom. **[Select]** Stop |
 | No signal yet | "Waiting for signal", then "Sending soon" |
 | Too short a press | "Hold Talk a bit longer" |
 | Storage or audio fault | "Memory full. Ask a grown-up" or "Ask a grown-up for help" |

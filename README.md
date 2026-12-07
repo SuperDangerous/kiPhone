@@ -1,8 +1,8 @@
-<p align="center"><img src="site/assets/handset.webp" width="520" alt="The kiPhone handset: a blue phone with an e-paper screen showing Mom's portrait and four keys on its side"></p>
+<p align="center"><img src="site/assets/handset.webp" width="520" alt="The kiPhone handset: a blue phone with an e-paper screen showing a new message from Mom, with the keys to press, and four keys on its side"></p>
 
 <h1 align="center"><img src="site/assets/brand/logo.svg" height="56" alt="kiPhone"></h1>
 
-<p align="center"><strong>A first phone with four keys and no apps. Kids talk to the people they love and ask big questions.<br>Families build it together and learn how a phone really works.</strong></p>
+<p align="center"><strong>Your kid’s first phone that you build together.</strong><br>Four keys and no apps. Kids talk to the people they love and ask big questions.<br>You learn how a phone really works by making one.</p>
 
 <p align="center"><a href="https://superdangerous.net/projects/kiphone/">Website</a> · <a href="https://superdangerous.net/projects/kiphone/simulator/">Try it in your browser</a> · <a href="https://superdangerous.net/projects/kiphone/build.html">Build guide</a> · <a href="https://github.com/SuperDangerous/kiPhone/releases/tag/b31.1">Release B31.1</a></p>
 
