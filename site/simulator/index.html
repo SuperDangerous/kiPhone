@@ -5,15 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f4f2ea">
   <meta name="description" content="Press the four keys of kiPhone in your browser. Send a voice note to Mom or Dad, or ask a question.">
+  <meta property="og:title" content="Try kiPhone in your browser"><meta property="og:description" content="Press the four keys, send Mom a voice note or ask why the sky is blue."><meta property="og:image" content="https://superdangerous.net/projects/kiphone/assets/og.png"><meta name="twitter:card" content="summary_large_image">
   <title>Simulator · kiPhone</title>
   <link rel="icon" href="../assets/mark.svg" type="image/svg+xml"><link rel="icon" href="../assets/mark.png" sizes="64x64"><link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
   <link rel="preload" href="../assets/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../style.css">
   <link rel="stylesheet" href="simulator.css">
+  <script>document.documentElement.classList.add("js")</script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
-  <header class="site-head"><div class="wrap bar"><a class="brand" href="../index.html"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>kiPhone<span class="rev">B31.1</span></a><nav class="site-nav" aria-label="Main"><a class="hide-s" href="../index.html#how">How it works</a><a class="hide-s" href="../index.html#model">Inside</a><a href="../build.html">Build</a><a href="./" aria-current="page">Simulator</a><a class="gh" href="https://github.com/SuperDangerous/kiPhone">GitHub ↗</a></nav></div></header>
+  <header class="site-head"><div class="wrap bar"><a class="brand" href="../index.html"><img class="logo" src="../assets/brand/logo.svg" width="138" height="36" alt="kiPhone"><span class="rev">B31.1</span></a><nav class="site-nav" aria-label="Main"><button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-menu"><span class="menu-icon" aria-hidden="true"><i></i><i></i></span><span class="menu-label">Menu</span></button><ul class="menu" id="site-menu"><li><a href="../index.html#how">How it works</a></li><li><a href="../index.html#why">Why build one</a></li><li><a href="../index.html#model">Inside</a></li><li class="menu-sim"><a href="../simulator/" aria-current="page">Simulator</a></li><li><a href="../build.html">Build guide</a></li><li><a href="https://github.com/SuperDangerous/kiPhone">GitHub</a></li><li class="menu-foot" aria-hidden="true">Revision B31.1 · Open hardware</li></ul><a class="nav-cta" href="../build.html">Build one</a></nav></div></header>
   <main id="main" class="wrap sim">
     <div class="workbench" tabindex="-1" aria-label="Front and button-side CAD projections">
       <div class="front"><img src="cad/front.webp" alt="Front of the four-button handset" draggable="false">
@@ -27,10 +29,16 @@
         <button id="downHit" data-key="down" aria-label="Down"><span>Down</span></button>
       </div>
     </div>
+    <div class="pad" role="group" aria-label="Large keys for touch screens">
+      <button type="button" class="pad-talk" data-key="talk"><span class="pad-dot" aria-hidden="true"></span>Hold to talk</button>
+      <button type="button" data-key="up" aria-label="Up"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 12.5 10 7.5l5 5"/></svg></button>
+      <button type="button" data-key="select">Select</button>
+      <button type="button" data-key="down" aria-label="Down"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 7.5 10 12.5l5-5"/></svg></button>
+    </div>
     <section class="side">
       <span class="eyebrow">Simulator</span>
       <h1>Try the four keys</h1>
-      <p class="sim-intro">Send Mom a voice note or ask why the sky is blue. Tap the keys on the side of the handset, or use your keyboard.</p>
+      <p class="sim-intro">Send Mom a voice note or ask why the sky is blue. Tap the keys on the handset, or use your keyboard.</p>
       <div class="reading"><span class="label">On screen</span><span id="spokenScreen" role="status">Starting display…</span><p id="caption" aria-live="polite"></p></div>
       <dl class="keys">
         <div><dt><kbd class="talk">T</kbd></dt><dd id="hintTalk">Hold to talk. Let go to send.</dd></div>

@@ -22,12 +22,8 @@ button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-v
 header, main { width: min(1200px, calc(100% - 48px)); margin: auto; }
 header { display: flex; align-items: center; justify-content: space-between; padding: 18px 0; }
 .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 650; font-stretch: 90%; font-size: 1.125rem; letter-spacing: -0.03em; }
+.brand .logo { display:block; height:30px; width:auto; color:var(--ink); }
 .brand .tag { font-family: var(--mono); font-size: .6875rem; font-weight: 500; letter-spacing: .02em; color: var(--ink-3); border: 1px solid var(--line-2); border-radius: 99px; padding: 1px 8px; }
-.mark { display: inline-flex; align-items: center; gap: 3px; height: 22px; }
-.mark i { display: block; width: 4px; height: 11px; border-radius: 4px; background: currentColor; }
-.mark i:first-child { background: var(--signal); height: 20px; }
-.mark i:nth-child(3) { height: 15px; }
-.mark i:nth-child(4) { height: 7px; }
 .connection { display: flex; align-items: center; gap: 9px; font-family: var(--mono); font-size: .8125rem; color: var(--ink-2); background: var(--card); border: 1px solid var(--line); border-radius: 99px; padding: 5px 12px; }
 .connection i { background: #3f8a63; width: 8px; height: 8px; border-radius: 50%; box-shadow: 0 0 0 3px rgb(63 138 99 / .18); }
 .connection.offline i { background: #c0782f; box-shadow: 0 0 0 3px rgb(192 120 47 / .18); }

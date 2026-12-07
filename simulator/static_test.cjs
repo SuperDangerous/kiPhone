@@ -91,6 +91,13 @@ const server = http.createServer(async (req, res) => {
       await p.keyboard.press("ArrowDown");
       await p.keyboard.press("Enter");
       await p.waitForFunction(()=>!radio3d.menu());
+      // Small screens get large touch keys under the handset; they drive the same handset.
+      if(viewport.width<600) {
+        assert.ok(await p.locator(".pad").isVisible());
+        const before=await status.textContent();
+        await p.locator('.pad [data-key="down"]').click();
+        await p.waitForFunction(b=>document.querySelector("#spokenScreen").textContent!==b,before);
+      } else assert.equal(await p.locator(".pad").isVisible(),false);
       assert.deepEqual(errors,[]); assert.deepEqual(requests,[]);
       if(env("TEST_OUTPUT")) await p.screenshot({path:path.join(env("TEST_OUTPUT"),"demo-"+viewport.width+".png"),fullPage:true});
       await ctx.close();
