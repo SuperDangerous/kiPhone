@@ -3,8 +3,9 @@ const { openMenu, choose, record } = require("./test_keys.cjs");
 // Use the browser clock so the drive phases and one-frame mailbox are repeatable.
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
-const url = process.env.POCKET_TEST_URL;
-if (!url) throw Error("Set POCKET_TEST_URL to an isolated relay.");
+const env = require("./env.cjs");
+const url = env("TEST_URL");
+if (!url) throw Error("Set KIPHONE_TEST_URL to an isolated relay.");
 
 async function pixels(page) {
   const bits = await page.locator("#ink").evaluate((c) => {
@@ -23,7 +24,7 @@ const click = (p, id) =>
 (async () => {
   const browser = await chromium.launch({
     executablePath:
-      process.env.POCKET_CHROMIUM,
+      env("CHROMIUM"),
   });
   try {
     const reference = await browser.newPage({ reducedMotion: "reduce" });

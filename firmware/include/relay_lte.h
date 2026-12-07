@@ -1,7 +1,8 @@
 #pragma once
-#ifdef POCKET_LTE
+#include "build_flags.h"
+#ifdef KIPHONE_LTE
 #include "voice_packet.h"
-#ifdef POCKET_B31
+#ifdef KIPHONE_B31
 #include "notifications.h"
 #endif
 #include <Arduino.h>
@@ -205,7 +206,7 @@ inline void pull() {
     if (!LittleFS.rename("/wan.tmp", path))
       return;
     changed = true;
-#ifdef POCKET_B31
+#ifdef KIPHONE_B31
     notifications::inbox().stored(r.sender[0]);
 #endif
   }

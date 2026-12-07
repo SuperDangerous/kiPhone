@@ -2,12 +2,13 @@
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
 const { openMenu, choose, highlight } = require("./test_keys.cjs");
-const url = process.env.POCKET_TEST_URL;
+const env = require("./env.cjs");
+const url = env("TEST_URL");
 if (!url) throw Error("Use an isolated relay.");
 (async () => {
   const browser = await chromium.launch({
     executablePath:
-      process.env.POCKET_CHROMIUM,
+      env("CHROMIUM"),
   });
   try {
     const p = await browser.newPage({ reducedMotion: "reduce" });

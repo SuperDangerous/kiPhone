@@ -1,6 +1,7 @@
+#include "build_flags.h"
 #ifdef ARDUINO
 #include "board_io.h"
-#ifdef POCKET_B31
+#ifdef KIPHONE_B31
 #include "navigation_adc.h"
 #endif
 #include <Arduino.h>
@@ -19,7 +20,7 @@ uint32_t bytesWritten = 0, rxLeft = 0, rxTime = 0;
 bool fsOK = false;
 uint8_t outCount = 0, newCount = 0;
 String firstOut, firstNew, lastHeard, receipt;
-#ifdef POCKET_B31
+#ifdef KIPHONE_B31
 String channelNew[3], channelHeard[3];
 navigation::Reader navReader;
 #endif
@@ -36,7 +37,7 @@ void feedback(const char *s) {
 void scan() {
   firstOut = firstNew = lastHeard = receipt = "";
   outCount = newCount = 0;
-#ifdef POCKET_B31
+#ifdef KIPHONE_B31
   for (int i=0; i<3; ++i) channelNew[i] = channelHeard[i] = "";
 #endif
   if (!fsOK)
@@ -44,7 +45,7 @@ void scan() {
   File d = LittleFS.open("/");
   for (File f = d.openNextFile(); f; f = d.openNextFile()) {
     String n = f.path();
-#ifdef POCKET_B31
+#ifdef KIPHONE_B31
     if ((n.startsWith("/i") || n.startsWith("/h")) && n.endsWith(".wav") && n.length() >= 5) {
       const int channel = n[n.length()-5] - '0';
       if (channel >= 0 && channel < 3) {
@@ -124,12 +125,12 @@ void recordStart() {
     else { recording.close(); radio.mode=Ready; feedback("Storage unavailable"); }
   }
   preCount=0; bufferTalk=false;
-#ifdef POCKET_B31
+#ifdef KIPHONE_B31
   digitalWrite(12, recording ? LOW : HIGH);
 #endif
 }
 void recordEnd(bool keep) {
-#ifdef POCKET_B31
+#ifdef KIPHONE_B31
   digitalWrite(12, HIGH);
 #endif
   if (!recording)
@@ -213,7 +214,7 @@ void audioStep() {
         bool saved = bool(ack);
         ack.close();
         String previousHeard = lastHeard;
-#ifdef POCKET_B31
+#ifdef KIPHONE_B31
         if (sender >= '0' && sender <= '2') previousHeard = channelHeard[sender-'0'];
 #endif
         if (saved && LittleFS.rename(playingName, heard) && previousHeard.length())
@@ -349,7 +350,7 @@ void usbStep() {
       bool ok = !rxLeft && checkWav(f);
       f.close();
       if (ok && LittleFS.rename("/receive.tmp", rxName)) {
-#ifdef POCKET_B31
+#ifdef KIPHONE_B31
         notifications::inbox().stored(rxName[rxName.length() - 5]);
 #endif
         Serial.println("OK");
@@ -381,7 +382,7 @@ size_t choice = 0;
 size_t firstFile = 0;
 std::vector<String> menuFiles;
 const char *pages[] = {"Home","Menu","Inbox","Outbox","Device"};
-#ifdef POCKET_B31
+#ifdef KIPHONE_B31
 const Target destinations[] = {Ask, Mom, Dad};
 const char *menuItems[] = {"Ask","Mom","Dad","Inbox","Outbox"};
 #else
@@ -389,7 +390,7 @@ const Target destinations[] = {Dad, Mom, Ask};
 const char *menuItems[] = {"Dad","Mom","Ask","Inbox","Outbox"};
 #endif
 void openPage(Page p) {
-#ifdef POCKET_B31
+#ifdef KIPHONE_B31
   if (page == Page::Device) device::setSearch(false);
   if (p == Page::Device) {
     device::cardMiB.store(-1);
@@ -420,7 +421,7 @@ size_t visibleFiles() {
   return std::min<size_t>(4, menuFiles.size() - firstFile);
 }
 size_t entryCount() {
-#ifdef POCKET_B31
+#ifdef KIPHONE_B31
   if (page == Page::Device) return 2;
   if (page == Page::Menu) return 7;
 #endif
@@ -432,7 +433,7 @@ void chooseEntry() {
     replyTarget=-1;
     openPage(Page::Home);
   }
-#ifdef POCKET_B31
+#ifdef KIPHONE_B31
   else if (page == Page::Device) {
     if (device::reports) device::setSearch(device::screen.phase != pocket::GpsPhase::Searching);
     else device::screen.phase = pocket::GpsPhase::Unavailable;
@@ -467,7 +468,7 @@ void menuFrame(MenuFrame &frame) {
   if (page == Page::Menu) {
     static constexpr MenuIcon icons[] = {static_cast<MenuIcon>(destinations[0]), MenuIcon::Mom, static_cast<MenuIcon>(destinations[2]), MenuIcon::Inbox, MenuIcon::Outbox};
     for (size_t i=0; i<5; ++i) row(menuItems[i],icons[i]);
-#ifdef POCKET_B31
+#ifdef KIPHONE_B31
     row("Device", MenuIcon::Device);
   } else if (page == Page::Device) {
     device::readReport();
@@ -526,7 +527,7 @@ void menuCue(int t,int p) {
     }
   }
 }
-#ifdef POCKET_B31
+#ifdef KIPHONE_B31
 void buttons(int talkEdge, navigation::Key key) {
   // A held Talk at boot, or the Talk press that cancels a menu, must never send.
   static bool releasedSinceBoot = false;
@@ -609,7 +610,7 @@ void screen() {
   snprintf(s.notice, sizeof(s.notice), "%s", notice);
   s.replying=replyTarget>=0;
   String from = radio.mode == Listening ? playingName : firstNew;
-#ifdef POCKET_B31
+#ifdef KIPHONE_B31
   if (radio.mode != Listening) from = channelNew[int(s.handset.target)];
 #endif
   if (from.length() >= 5 && from.endsWith(".wav")) {
@@ -643,7 +644,7 @@ void setup() {
 void loop() {
   audioStep();
   int t = talk.poll();
-#ifdef POCKET_B31
+#ifdef KIPHONE_B31
   auto key = navReader.tick(navigation::classify(analogReadMilliVolts(board::PLAY)), millis());
   buttons(t,key);
   menuCue(t,key == navigation::Key::Released ? -1 : 1);
@@ -653,12 +654,12 @@ void loop() {
   menuCue(t,p);
 #endif
   effect(radio.tick(millis()));
-#ifdef POCKET_LTE
+#ifdef KIPHONE_LTE
   if(relay::changed.exchange(false)) scan();
 #else
   usbStep();
 #endif
-#ifdef POCKET_B31
+#ifdef KIPHONE_B31
   board::hapticStep(radio.mode == Ready && !talk.raw && !recording && !playing);
 #endif
   screen();

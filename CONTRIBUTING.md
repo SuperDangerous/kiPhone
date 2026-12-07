@@ -1,6 +1,6 @@
 # Contributing
 
-Describe what changes for the person holding the radio. For geometry changes, include the enclosure revision, affected part, assembly clearance, print orientation and a CAD section or photograph. For an interaction change, describe the starting destination, physical key sequence and expected final screen.
+Describe what changes for the person holding the kiPhone. For geometry changes, include the enclosure revision, affected part, assembly clearance, print orientation and a CAD section or photograph. For an interaction change, describe the starting destination, physical key sequence and expected final screen.
 
 ## Run the checks
 
@@ -8,8 +8,8 @@ From the repository root:
 
 ```sh
 python3 tools/check_release.py
-c++ -std=c++14 firmware/switch-test/test/navigation.cpp -o /tmp/radio-navigation && /tmp/radio-navigation
-c++ -std=c++14 firmware/test/gps.cpp -o /tmp/radio-gps && /tmp/radio-gps
+c++ -std=c++14 firmware/switch-test/test/navigation.cpp -o /tmp/kiphone-navigation && /tmp/kiphone-navigation
+c++ -std=c++14 firmware/test/gps.cpp -o /tmp/kiphone-gps && /tmp/kiphone-gps
 python3 -m unittest discover -s simulator -p "test_*.py"
 ```
 

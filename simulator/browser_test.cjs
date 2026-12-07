@@ -2,15 +2,16 @@ const { openMenu, choose, record } = require("./test_keys.cjs");
 const { chromium } = require("playwright");
 const fs = require("node:fs");
 const path = require("node:path");
-const fixture = process.env.POCKET_TEST_WAV,
-  out = process.env.POCKET_TEST_OUTPUT;
-if (!fixture || !out || !process.env.POCKET_TEST_URL)
+const env = require("./env.cjs");
+const fixture = env("TEST_WAV"),
+  out = env("TEST_OUTPUT");
+if (!fixture || !out || !env("TEST_URL"))
   throw Error("Use a fresh test server, WAV fixture and output directory.");
 fs.mkdirSync(out, { recursive: true });
 (async () => {
   const browser = await chromium.launch({
     executablePath:
-      process.env.POCKET_CHROMIUM,
+      env("CHROMIUM"),
     headless: true,
     args: [
       "--use-angle=swiftshader",
@@ -29,7 +30,7 @@ fs.mkdirSync(out, { recursive: true });
     page.setDefaultTimeout(15000);
     let errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
-    const url = process.env.POCKET_TEST_URL;
+    const url = env("TEST_URL");
     await page.goto(url);
     await page.waitForSelector("body[data-model=ready]");
     await page.screenshot({ path: path.join(out, "desktop.png") });

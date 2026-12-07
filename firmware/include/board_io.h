@@ -1,9 +1,10 @@
 #pragma once
+#include "build_flags.h"
 #include "cellular.h"
 #include "relay_lte.h"
 #include "paper.h"
 #include <Arduino.h>
-#ifdef POCKET_B31
+#ifdef KIPHONE_B31
 #include "device_status.h"
 #include "notifications.h"
 #include <esp_timer.h>
@@ -32,16 +33,16 @@ static bool audioOK = false;
 inline void paperTask(void *) {
   SPIClass bus(HSPI);
   bus.begin(40, -1, 41, 38);
-#ifdef POCKET_B31
+#ifdef KIPHONE_B31
   using Panel = GxEPD2_426_GDEQ0426T82;
   static_assert(Panel::HEIGHT == pocket::Paper::width && Panel::WIDTH == pocket::Paper::height, "portrait geometry");
-#elif defined(POCKET_PANEL_266)
+#elif defined(KIPHONE_PANEL_266)
   using Panel = GxEPD2_266_GDEY0266T90;
 #else
   using Panel = GxEPD2_213_BN;
 #endif
   using Display = GxEPD2_BW<Panel, Panel::HEIGHT>;
-#ifdef POCKET_B31
+#ifdef KIPHONE_B31
   // Each image is 48 KB. Keep both out of the display task stack and internal DMA RAM.
   void *displayStorage = ps_malloc(sizeof(Display)), *imageStorage = ps_malloc(sizeof(pocket::Paper));
   if (!displayStorage || !imageStorage) {
@@ -68,7 +69,7 @@ inline void paperTask(void *) {
                  state.notice, state.sender, state.signalBars, state.batteryBars, state.replying);
       ep.fillScreen(GxEPD_WHITE);
       ep.drawBitmap(0, 0, image.bits, image.width, image.height, GxEPD_BLACK);
-#if defined(POCKET_PANEL_266) || defined(POCKET_B31)
+#if defined(KIPHONE_PANEL_266) || defined(KIPHONE_B31)
       constexpr unsigned cleanEvery=6;
 #else
       constexpr unsigned cleanEvery=12;
@@ -108,7 +109,7 @@ inline void modemTask(void *) {
     delay(2000);
   }
   at("AT+CMEE=2");
-#ifdef POCKET_LTE
+#ifdef KIPHONE_LTE
   relay::configure();
 #endif
   for (;;) {
@@ -119,18 +120,18 @@ inline void modemTask(void *) {
     uint32_t total = 0;
     for (int i=0; i<8; ++i) total += analogReadMilliVolts(4);
     batteryBars = pocket::batteryLevel((total * 2) / 8);
-#ifdef POCKET_B31
+#ifdef KIPHONE_B31
     // GNSS and LTE share Serial1. A manual fix yields the UART back to
     // the relay when it completes, is cancelled, or reaches its time limit.
     if (device::service(at)) { delay(650); continue; }
 #endif
-#ifdef POCKET_LTE
+#ifdef KIPHONE_LTE
     if (carrier==uint8_t(pocket::Network::Online) || carrier==uint8_t(pocket::Network::DataWait)) relay::step();
 #endif
     delay(3500);
   }
 }
-#ifdef POCKET_B31
+#ifdef KIPHONE_B31
 constexpr int hapticPin = 44; // RX header, UART0 unused with native USB CDC.
 static esp_timer_handle_t hapticTimer = nullptr;
 inline void stopVibration(void *) { digitalWrite(hapticPin, LOW); }
@@ -164,7 +165,7 @@ inline void init() {
   pinMode(16, OUTPUT);
   digitalWrite(16, LOW);
   pinMode(TALK, INPUT_PULLUP);
-#ifdef POCKET_B31
+#ifdef KIPHONE_B31
   initHaptics();
   digitalWrite(12, HIGH); // Active-low recording indicator on the H707.
   pinMode(12, OUTPUT);

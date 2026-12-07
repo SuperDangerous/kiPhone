@@ -1,4 +1,4 @@
-"""Open the radio and start its loopback appliance if needed."""
+"""Open kiPhone and start its loopback appliance if needed."""
 
 import json
 import os
@@ -9,6 +9,7 @@ import time
 import urllib.request
 import webbrowser
 from pathlib import Path
+from paths import env_setting
 
 
 def ready(url):
@@ -21,7 +22,7 @@ def ready(url):
 
 def main():
     base = Path(__file__).resolve().parent
-    port = int(os.environ.get("POCKET_PORT", "18773"))
+    port = int(env_setting("PORT", "18773"))
     url = f"http://127.0.0.1:{port}"
     if not ready(url):
         env = os.environ.copy()
@@ -43,11 +44,11 @@ def main():
                 break
             if proc.poll() is not None:
                 raise SystemExit(
-                    f"Radio could not start. Check {store / 'service.log'}"
+                    f"kiPhone could not start. Check {store / 'service.log'}"
                 )
             time.sleep(0.15)
         else:
-            raise SystemExit(f"Radio is still starting. Check {store / 'service.log'}")
+            raise SystemExit(f"kiPhone is still starting. Check {store / 'service.log'}")
     if "--no-open" not in sys.argv:
         webbrowser.open(url)
     print(url)

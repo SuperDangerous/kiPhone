@@ -1,5 +1,5 @@
 const { openMenu, choose, record } = require("./test_keys.cjs");
-// Isolated radio and real SQLite. Drop a send, restart the relay, and lose its acknowledgement.
+// Isolated kiPhone and real SQLite. Drop a send, restart the relay, and lose its acknowledgement.
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
 const { spawn } = require("node:child_process");
@@ -8,18 +8,19 @@ const { mkdtempSync } = require("node:fs");
 const { tmpdir } = require("node:os");
 const path = require("node:path");
 const { setTimeout: delay } = require("node:timers/promises");
-const port = Number(process.env.POCKET_TEST_PORT || 18784);
+const env = require("./env.cjs");
+const port = Number(env("TEST_PORT") || 18784);
 const root = mkdtempSync(path.join(tmpdir(), "pocket-recovery-"));
 const url = "http://127.0.0.1:" + port;
-const wav = process.env.POCKET_TEST_WAV;
-assert.ok(wav, "Set POCKET_TEST_WAV to a speech fixture");
+const wav = env("TEST_WAV");
+assert.ok(wav, "Set KIPHONE_TEST_WAV to a speech fixture");
 let relay, browser;
 async function start() {
   relay = spawn(
     "python3",
     [path.join(__dirname, "server.py"), "--port", String(port)],
     {
-      env: { ...process.env, POCKET_DATA: root, POCKET_TRANSPORT: "local" },
+      env: { ...process.env, KIPHONE_DATA: root, KIPHONE_TRANSPORT: "local" },
       stdio: "ignore",
     },
   );
@@ -52,7 +53,7 @@ async function stop() {
   await start();
   browser = await chromium.launch({
     executablePath:
-      process.env.POCKET_CHROMIUM,
+      env("CHROMIUM"),
     args: [
       "--use-fake-device-for-media-stream",
       "--use-fake-ui-for-media-stream",

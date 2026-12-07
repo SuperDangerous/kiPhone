@@ -1,15 +1,16 @@
-// Exercise the simulated radio hop with real captured bytes in a fresh local relay.
+// Exercise the simulated handset hop with real captured bytes in a fresh local relay.
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
 const { choose } = require("./test_keys.cjs");
-const url = process.env.POCKET_TEST_URL,
-  fixture = process.env.POCKET_TEST_WAV;
+const env = require("./env.cjs");
+const url = env("TEST_URL"),
+  fixture = env("TEST_WAV");
 if (!url || !fixture)
   throw Error("Use an isolated test relay and a WAV microphone fixture.");
 (async () => {
   const browser = await chromium.launch({
     executablePath:
-      process.env.POCKET_CHROMIUM,
+      env("CHROMIUM"),
     args: [
       "--use-fake-device-for-media-stream",
       "--use-fake-ui-for-media-stream",
@@ -88,7 +89,7 @@ if (!url || !fixture)
       ),
     );
     const path = require("node:path");
-    const dir = process.env.POCKET_TEST_OUTPUT;
+    const dir = env("TEST_OUTPUT");
     if (dir) {
       require("node:fs").mkdirSync(dir, { recursive: true });
       await p.locator(".grownups summary").click();

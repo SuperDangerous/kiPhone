@@ -13,7 +13,7 @@ An open-source, four-button voice messenger with a 4.26-inch e-paper display, ce
 | Build the complete handset | [Seven-part H2D enclosure plate](site/downloads/b31-enclosure.3mf), [bill of materials](hardware/BOM.md) and [assembly instructions](hardware/ASSEMBLY.md) |
 | Print a full-scale mock-up | [Complete plate with fifteen electronics gauges](site/downloads/b31-kit.3mf) or [individual STLs](site/downloads/b31-parts.zip) |
 | Inspect or modify the enclosure | [Parametric CAD and hardware notes](hardware/) and the [64-body assembly](site/assets/handset.glb) |
-| Try the radio on a phone or laptop | [Self-contained browser demo](site/simulator/) |
+| Try kiPhone on a phone or laptop | [Self-contained browser demo](site/simulator/) |
 | Run a local voice relay with real audio | [Simulator and relay](simulator/README.md) |
 | Build for an ESP32-S3 board | [B31 USB and LTE firmware](firmware/README.md) and [switch calibration](firmware/switch-test/README.md) |
 

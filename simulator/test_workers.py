@@ -4,7 +4,7 @@ import os, tempfile, time, threading, unittest
 from unittest.mock import patch
 
 tmp = tempfile.TemporaryDirectory()
-os.environ.update(POCKET_DATA=tmp.name, POCKET_TRANSPORT="local")
+os.environ.update(KIPHONE_DATA=tmp.name, KIPHONE_TRANSPORT="local")
 import server as s
 from test_radio import wav
 

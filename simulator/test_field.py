@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 work = tempfile.TemporaryDirectory()
 root = Path(work.name)
-os.environ.update(POCKET_DATA=str(root / "relay"), POCKET_TRANSPORT="local")
+os.environ.update(KIPHONE_DATA=str(root / "relay"), KIPHONE_TRANSPORT="local")
 import audio, facts, gateway, provider, server as s
 
 

@@ -4,7 +4,7 @@ import os, tempfile, unittest, base64, io, wave
 from unittest.mock import patch
 
 temp = tempfile.TemporaryDirectory()
-os.environ["POCKET_DATA"] = temp.name
+os.environ["KIPHONE_DATA"] = temp.name
 import server as s
 from board_api import exchange, tag
 from board_bridge import exchange as charge
@@ -256,9 +256,9 @@ class Radio(unittest.TestCase):
         with patch.dict(
             os.environ,
             {
-                "POCKET_WA_SENDER": "1234",
-                "POCKET_WA_TOKEN": "fixture",
-                "POCKET_MOM_E164": "+12025550123",
+                "KIPHONE_WA_SENDER": "1234",
+                "KIPHONE_WA_TOKEN": "fixture",
+                "KIPHONE_MOM_E164": "+12025550123",
             },
         ):
             request = family.live_request("Mom", "I arrived at school")

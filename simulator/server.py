@@ -17,7 +17,7 @@ from board_api import exchange
 ROOT = Path(__file__).resolve().parents[1]
 TARGETS = ("Dad", "Mom", "Ask")
 MODES = ("Off", "Ready", "Recording", "Playing")
-from paths import data_directory
+from paths import data_directory, env_setting
 DATA = data_directory()
 DATA.mkdir(mode=0o700, parents=True, exist_ok=True)
 src = ROOT / "firmware"
@@ -38,7 +38,7 @@ if not lib.exists():
         [
             "c++",
             "-std=c++17",
-            "-DPOCKET_B31",
+            "-DKIPHONE_B31",
             "-O2",
             "-shared",
             "-fPIC",
@@ -127,7 +127,7 @@ def wire(row, wav):
     with lock:
         saved = db.execute("select length(payload) from wire_audio where note=?", (row["id"],)).fetchone()
         if saved: return saved[0]
-        # Preserve byte offsets created on the earlier, uncompressed radio.
+        # Preserve byte offsets created on the earlier, uncompressed handset.
         resumed = db.execute("select 1 from transfer_offsets where note=?", (row["id"],)).fetchone()
         codec = "PCM" if resumed else setting("codec", "Opus")
     blob = audio.opus(wav) if codec == "Opus" else wav
@@ -255,7 +255,7 @@ def public():
             if len(saved_frame) == len(bits):
                 bits = saved_frame
     return dict(
-        transport=os.environ.get("POCKET_TRANSPORT", "local"),
+        transport=env_setting("TRANSPORT", "local"),
         mode=MODES[core.radio_mode()],
         target=TARGETS[core.radio_target()],
         replyTo=setting("reply_to", ""),
@@ -359,7 +359,7 @@ def act(p):
             db.execute("delete from recording_tickets where issued < ?", (time.time() - 7 * 86400,))
             db.execute("insert into recording_tickets values(?,?,?)", (*capture[:2], time.time()))
         else:
-            raise ValueError("The radio is busy or powered off.")
+            raise ValueError("kiPhone is busy or powered off.")
         return {"token": capture[0]}
     elif a == "cancel":
         if capture and secrets.compare_digest(capture[0], str(p.get("token", ""))):
@@ -440,7 +440,7 @@ def act(p):
                 wav,
             )
     elif a == "retry-provider":
-        if os.environ.get("POCKET_TRANSPORT")!="whatsapp":
+        if env_setting("TRANSPORT")!="whatsapp":
             raise ValueError("WhatsApp transport is disabled")
         cur=db.execute("update provider_jobs set status='pending' where note=? and status in ('rejected','check provider setup')",(p.get("id"),))
         if not cur.rowcount: raise ValueError("Check the existing provider receipt first")
@@ -453,7 +453,7 @@ def act(p):
             (p.get("id"),),
         )
     else:
-        raise ValueError("Unknown radio action")
+        raise ValueError("Unknown handset action")
     return {}
 
 
@@ -525,7 +525,7 @@ def jobs(ask_worker=False, board=False):
             live = (
                 outgoing
                 and who in family.CONTACTS
-                and os.environ.get("POCKET_TRANSPORT") == "whatsapp"
+                and env_setting("TRANSPORT") == "whatsapp"
             )
             if response:
                 stage(row, "Making reply", who="Ask")
@@ -572,7 +572,7 @@ def jobs(ask_worker=False, board=False):
                         ).fetchone()
                         else "No words heard. Hold Talk to try again."
                         if isinstance(exc, ValueError) and str(exc) == "No speech recognized"
-                        else "The local speech model is missing. Ask a grown-up to check the radio."
+                        else "The local speech model is missing. Ask a grown-up to check kiPhone."
                         if isinstance(exc, RuntimeError) and str(exc) == "Local speech model unavailable"
                         else "Your note is saved. Ask a grown-up to check the connection, then tap Retry.",
                         row["id"],
@@ -654,7 +654,7 @@ class Handler(BaseHTTPRequestHandler):
                 ai="codex" if shutil.which("codex") else None,
                 transcription=audio.MODEL.is_file() and bool(shutil.which("whisper-cli")),
                 speech=bool(audio.speech_engine() and shutil.which("ffmpeg")),
-                transport=os.environ.get("POCKET_TRANSPORT", "local"),
+                transport=env_setting("TRANSPORT", "local"),
             ))
         if path == "/api/state":
             with lock:

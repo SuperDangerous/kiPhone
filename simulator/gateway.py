@@ -17,6 +17,7 @@ import family
 import provider
 import server as radio
 from board_api import tag
+from paths import env_setting
 
 MAX_AUDIO = 960128
 NOTE = re.compile(r"q[0-9a-f]{8}-[012]\.wav")
@@ -69,7 +70,7 @@ class Handler(BaseHTTPRequestHandler):
             )
         if route == "/v1/whatsapp" and method == "GET":
             q = parse_qs(parsed.query)
-            verify = os.environ.get("POCKET_WA_VERIFY", "")
+            verify = env_setting("WA_VERIFY", "")
             if (
                 verify
                 and q.get("hub.mode") == ["subscribe"]
@@ -96,7 +97,7 @@ class Handler(BaseHTTPRequestHandler):
                 if not provider.signed(
                     data,
                     self.headers.get("X-Hub-Signature-256", ""),
-                    os.environ.get("POCKET_WA_SECRET", ""),
+                    env_setting("WA_SECRET", ""),
                 ):
                     return self.reply(403)
                 contacts = {
@@ -107,7 +108,7 @@ class Handler(BaseHTTPRequestHandler):
                 provider.webhook(
                     db,
                     json.loads(data),
-                    os.environ.get("POCKET_WA_SENDER", ""),
+                    env_setting("WA_SENDER", ""),
                     contacts,
                     time.time(),
                 )
