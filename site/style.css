@@ -193,6 +193,31 @@ h2{font-size:var(--step-4);max-width:15ch;margin-top:18px}
 .checklist li{display:flex;gap:16px;align-items:baseline;padding:12px 0;border-bottom:1px solid var(--line);font-size:.9688rem}
 .checklist .label{min-width:7.5ch}
 
+/* Pre-order: shown only when the site's server says pre-orders are open */
+.preorder{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,26rem);gap:clamp(32px,6vw,96px);align-items:center}
+.preorder[hidden]{display:none}
+.preorder .prose{margin-top:24px}
+.preorder-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:clamp(22px,3vw,32px)}
+.preorder-parts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:22px}
+.preorder-parts img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:var(--radius-s);background:var(--paper-2)}
+.preorder-price{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.preorder-price>span:first-child{font-size:var(--step-4);font-weight:600;font-stretch:90%;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+.preorder-terms{margin-top:22px;border-top:1px solid var(--line)}
+.preorder-terms div{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:10px 0;border-bottom:1px solid var(--line)}
+.preorder-terms div[hidden]{display:none}
+.preorder-terms dd{font-weight:600;font-variant-numeric:tabular-nums}
+.preorder-terms div:first-child dd{color:var(--signal-ink)}
+.preorder-row{display:flex;gap:12px;align-items:flex-end;margin-top:22px}
+.preorder-row .btn{flex:1;font-size:1rem}
+.preorder-row .btn[disabled]{opacity:.55;cursor:progress}
+.preorder-qty{display:flex;flex-direction:column;gap:4px}
+.preorder-qty select{min-height:48px;min-width:76px;padding:0 12px;border:1px solid var(--line-2);border-radius:99px;background:var(--card);color:var(--ink);font:inherit;font-weight:600;font-variant-numeric:tabular-nums}
+.preorder-note{margin-top:14px;color:var(--ink-3);font-size:.8125rem;line-height:1.5}
+.preorder-status{margin-top:14px;padding:12px 14px;border-radius:var(--radius-s);background:var(--paper-2);font-size:.9375rem;line-height:1.5}
+.preorder-status.done{background:#dfe9e3;color:var(--forest)}
+.preorder-status.error{background:#fbe3d6;color:#6b2a0a}
+.preorder.sold-out .preorder-row{display:none}
+
 /* Footer */
 .site-foot{background:var(--paper-2);padding:56px 0 40px;margin-top:0}
 .foot-grid{display:grid;grid-template-columns:1.4fr repeat(3,1fr);gap:32px}
@@ -288,7 +313,7 @@ code{background:var(--paper-2);padding:1px 5px;border-radius:4px}
 }
 @media (max-width:860px){
   .hide-s{display:none}
-  .hero,.inside,.build-teaser,.section-head,.intro,.reasons,.ask{grid-template-columns:1fr}
+  .hero,.inside,.build-teaser,.section-head,.intro,.reasons,.ask,.preorder{grid-template-columns:1fr}
   .hero{padding-top:36px}
   .specs{grid-template-columns:1fr 1fr}.specs div:nth-child(2){border-right:0}.specs div:nth-child(3){padding-left:0}.specs div:nth-child(n+3){border-top:1px solid var(--line)}
   .guide{grid-template-columns:1fr}

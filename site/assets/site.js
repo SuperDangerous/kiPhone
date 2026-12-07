@@ -61,6 +61,74 @@
     } else load();
   }
 
+  // Pre-order: the section stays hidden unless the site's server says pre-orders
+  // are open. Only the published host has that server; elsewhere add ?preorder
+  // to the address to ask a local one. Checkout saves a card and charges nothing.
+  const pre = document.getElementById("preorder");
+  if (pre && (location.hostname === "superdangerous.net" || new URLSearchParams(location.search).has("preorder"))) {
+    const api = "/api/kiphone/preorder";
+    const $ = name => pre.querySelector(`[data-preorder="${name}"]`);
+    const form = $("form"), qty = $("quantity"), submit = $("submit"), statusEl = $("status");
+    let info = null;
+    const say = (text, kind) => {
+      statusEl.hidden = !text;
+      statusEl.textContent = text || "";
+      statusEl.className = "preorder-status" + (kind ? " " + kind : "");
+    };
+    const money = cents => new Intl.NumberFormat("en-IE", { style: "currency", currency: info.currency.toUpperCase(), minimumFractionDigits: cents % 100 ? 2 : 0 }).format(cents / 100);
+    const total = () => {
+      const n = Number(qty.value) || 1;
+      $("today").textContent = money(0);
+      $("later").textContent = money(info.amount * n);
+      submit.firstChild.textContent = n === 1 ? "Pre-order a kit " : `Pre-order ${n} kits `;
+    };
+    fetch(api, { headers: { accept: "application/json" } })
+      .then(r => (r.ok ? r.json() : null))
+      .then(data => {
+        if (!data || !data.enabled) return;
+        info = data;
+        pre.hidden = false;
+        document.querySelector(".menu-preorder")?.removeAttribute("hidden");
+        $("price").textContent = data.display;
+        if (data.estimate) { $("when").textContent = data.estimate; $("when-row").hidden = false; }
+        const most = Math.min(data.maxQuantity || 4, data.remaining ?? Infinity);
+        [...qty.options].forEach(o => { o.disabled = Number(o.value) > most; });
+        total();
+        qty.addEventListener("change", total);
+        const done = new URLSearchParams(location.search).get("preorder");
+        if (data.soldOut) {
+          pre.classList.add("sold-out");
+          say("The first batch is full. Thank you! Check back soon for the next one.");
+        } else if (done === "done") {
+          say("Your kit is reserved. You have not been charged. Check your email for the details.", "done");
+        } else if (done === "paid") {
+          say("Payment received. Thank you! We'll email you when your kit is on the way.", "done");
+        } else if (done === "cancelled") {
+          say("No problem. Nothing was saved and you have not been charged.");
+        } else if (data.remaining !== null && data.remaining <= 20) {
+          say(`${data.remaining} ${data.remaining === 1 ? "kit is" : "kits are"} left in the first batch.`);
+        }
+        if (done) setTimeout(() => pre.scrollIntoView({ block: "start" }), 0);
+      })
+      .catch(() => {});
+    form.addEventListener("submit", async e => {
+      e.preventDefault();
+      if (!info) return;
+      submit.disabled = true;
+      say("Opening secure checkout…");
+      try {
+        const r = await fetch(api, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ quantity: Number(qty.value) || 1 }) });
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok || !data.url) throw new Error(data.error || "Something went wrong. Please try again.");
+        if (window.plausible) window.plausible("Pre-order started", { props: { quantity: qty.value } });
+        location.assign(data.url);
+      } catch (err) {
+        say(err.message, "error");
+        submit.disabled = false;
+      }
+    });
+  }
+
   const links = [...document.querySelectorAll(".contents a[href^='#']")];
   if (!links.length || !("IntersectionObserver" in window)) return;
   const byId = new Map(links.map(a => [a.hash.slice(1), a]));
