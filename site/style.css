@@ -108,8 +108,16 @@ p,li{text-wrap:pretty}
 .lead{font-size:var(--step-2);line-height:1.38;color:var(--ink-2);letter-spacing:-.012em;max-width:30ch;margin-top:28px}
 .plate{position:relative;border-radius:var(--radius);overflow:hidden;background:var(--paper-2)}
 .plate img{display:block;width:100%;height:auto}
-.hero .plate{background:#c3c9c7;box-shadow:0 1px 0 rgb(255 255 255 / .6) inset,0 40px 80px -48px rgb(19 33 30 / .45)}
-.hero .plate figcaption{position:absolute;left:18px;right:18px;bottom:16px;display:flex;justify-content:space-between;gap:12px;color:#2b3a37}
+/* The handset stands on the page itself, cut out with a soft shadow (tools/brand/cut-hero.py). */
+.hero-art{position:relative;justify-self:center;width:min(100%,520px);margin:0}
+.hero-art::before{content:"";position:absolute;inset:8% -6% 4%;z-index:-1;border-radius:50%;background:radial-gradient(closest-side,var(--paper-2),transparent)}
+.hero-art img{display:block;width:100%;height:auto}
+.note{position:absolute;display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:.75rem;color:var(--ink-2);white-space:nowrap}
+.note::before,.note::after{content:"";flex:none}
+.note-talk{right:calc(100% - 15%);top:44%;flex-direction:row}
+.note-talk::after{width:clamp(16px,4vw,48px);height:1px;background:var(--line-2)}
+.note-talk::before{order:2;width:7px;height:7px;border-radius:50%;background:var(--signal);margin-left:-10px}
+.note-size{left:50%;bottom:-2%;transform:translateX(-50%);padding:4px 11px;border:1px solid var(--line-2);border-radius:99px;background:var(--paper)}
 .chip{display:inline-flex;align-items:center;gap:8px;background:rgb(244 242 234 / .82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);padding:5px 11px;border-radius:99px}
 .chip .dot{width:7px;height:7px;border-radius:50%;background:#3f8a63}
 
@@ -317,7 +325,8 @@ code{background:var(--paper-2);padding:1px 5px;border-radius:4px}
   .lessons h3{font-size:1.125rem;margin-top:6px}
   .lessons p{font-size:.875rem;margin-top:6px}
   .steps li{padding-left:52px}.steps li::before{width:36px}
-  .hero .plate figcaption .chip:last-child{display:none}
+  .note-talk{display:none}
+  .hero-art{width:min(82%,380px)}
   .foot-grid{grid-template-columns:1fr 1fr}.foot-grid>div:first-child{grid-column:1/-1}
   #viewport{height:440px}
   .view-tools button{padding:0 11px}
