@@ -1,6 +1,16 @@
 // Small progressive enhancements: header rule on scroll, reveal-on-scroll, active contents link.
 (() => {
   const here = document.currentScript ? document.currentScript.src : location.href;
+  // Cookie-free, aggregate page counts with Plausible, only on the published site.
+  // Local copies, previews and tests make no third-party request.
+  if (location.hostname === "superdangerous.net") {
+    const s = document.createElement("script");
+    s.defer = true;
+    s.dataset.domain = "superdangerous.net";
+    s.src = "https://plausible.io/js/plausible.js";
+    document.head.append(s);
+  }
+
   const head = document.querySelector(".site-head");
   const onScroll = () => head && head.classList.toggle("scrolled", scrollY > 8);
   addEventListener("scroll", onScroll, { passive: true });

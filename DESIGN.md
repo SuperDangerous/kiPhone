@@ -31,7 +31,7 @@ Radius is 18 px for plates and large cards, 10 px for small cards and fully roun
 - **Instrument Sans** (variable, OFL) for headings and text. Headings use weight 600, a slightly condensed width (88 to 92%) and tight tracking.
 - **Geist Mono** (variable, OFL) for labels, measurements, key caps and status text.
 
-Both are self-hosted in [site/assets/fonts](site/assets/fonts/) with their licences, so the site makes no third-party requests. The relay serves the same files to the local test bench.
+Both are self-hosted in [site/assets/fonts](site/assets/fonts/) with their licences. The site makes no third-party requests, with one exception: on the published host only, [site/assets/site.js](site/assets/site.js) loads Plausible for cookie-free, aggregate page counts. Local copies, previews and tests never load it. The relay serves the same files to the local test bench.
 
 ## Words
 
