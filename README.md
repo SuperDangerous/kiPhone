@@ -2,7 +2,7 @@
 
 An open-source, four-button voice messenger with a 4.26-inch e-paper display, cellular modem and 3D-printable enclosure. Its picture menu keeps family messages and spoken questions in separate conversations. The complete B31 fit kit lets you try the hardware with printed electronics gauges before buying the components.
 
-[Explore the handset](https://superdangerous.github.io/kiPhone/) · [Build guide and BOM](https://superdangerous.github.io/kiPhone/build.html) · [Try the simulator](https://superdangerous.github.io/kiPhone/simulator/)
+[Explore the handset](https://superdangerous.net/projects/kiphone/) · [Build guide and BOM](https://superdangerous.net/projects/kiphone/build.html) · [Try the simulator](https://superdangerous.net/projects/kiphone/simulator/)
 
 ![B31 handset with four tactile side keys and a parent portrait on the screen](site/assets/handset.webp)
 
