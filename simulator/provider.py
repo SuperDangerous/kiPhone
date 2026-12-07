@@ -10,6 +10,7 @@ import urllib.request
 from urllib.error import HTTPError
 import audio
 import family
+from paths import env_setting
 
 
 def media(who, data):
@@ -115,7 +116,7 @@ def once(db, lock):
 
 
 def run(db, lock):
-    if os.environ.get("POCKET_TRANSPORT") != "whatsapp":
+    if env_setting("TRANSPORT") != "whatsapp":
         return
     while True:
         received = receive(db, lock)
@@ -207,7 +208,7 @@ def download(message):
     import re
 
     media_id = message.get("audio", {}).get("id", "")
-    sender = os.environ.get("POCKET_WA_SENDER", "")
+    sender = env_setting("WA_SENDER", "")
     if not media_id.isdigit() or not sender.isdigit():
         raise ValueError("Invalid media reference")
 
@@ -216,7 +217,10 @@ def download(message):
             return None
 
     opener = urllib.request.build_opener(NoRedirect())
-    hdr = {"Authorization": "Bearer " + os.environ["POCKET_WA_TOKEN"]}
+    token = env_setting("WA_TOKEN")
+    if token is None:
+        raise KeyError("KIPHONE_WA_TOKEN")
+    hdr = {"Authorization": "Bearer " + token}
 
     def read(url, limit):
         with opener.open(urllib.request.Request(url, headers=hdr), timeout=20) as res:

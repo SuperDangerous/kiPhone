@@ -73,7 +73,7 @@ Create relay credentials and an HTTPS gateway using the [simulator](../simulator
 
 ```sh
 python3 provision.py --credentials /private/path/family-keys.json \
-  --ca /private/path/ca.pem --host radio.example.org --port 443 \
+  --ca /private/path/ca.pem --host kiphone.example.org --port 443 \
   --apn your-carrier-apn --output /private/path/handset-filesystem.bin
 ```
 

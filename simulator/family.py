@@ -1,5 +1,7 @@
 """Local double for the WhatsApp Cloud messages contract. Contacts are aliases."""
 
+from paths import env_setting
+
 CONTACTS = {"Dad": "local-dad", "Mom": "local-mom"}
 
 
@@ -47,8 +49,8 @@ def contact_number(who):
     """Resolve the same private family address for delivery and callbacks."""
     import json, os, re
 
-    contact_key = {"Mom": "POCKET_MOM_E164", "Dad": "POCKET_DAD_E164"}[who]
-    number = os.environ.get(contact_key)
+    contact_key = {"Mom": "MOM_E164", "Dad": "DAD_E164"}[who]
+    number = env_setting(contact_key)
     if not number:
         from paths import data_directory
         store = data_directory()
@@ -67,8 +69,8 @@ def live_request(who, message, *, media_id=None, correlation=None):
     import json, os, urllib.request
 
     number = contact_number(who)
-    sender = os.environ.get("POCKET_WA_SENDER", "")
-    token = os.environ.get("POCKET_WA_TOKEN", "")
+    sender = env_setting("WA_SENDER", "")
+    token = env_setting("WA_TOKEN", "")
     if not (number and sender.isdigit() and token):
         raise ValueError("Configure the WhatsApp sender and family contact")
     payload = {

@@ -25,7 +25,7 @@ def main():
     directory = Path(__file__).resolve().parents[1] / "site/simulator"
     (directory / "frames").mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as work:
-        os.environ["POCKET_DATA"] = work
+        os.environ["KIPHONE_DATA"] = work
         from server import core
 
         for name, ptr, size in [

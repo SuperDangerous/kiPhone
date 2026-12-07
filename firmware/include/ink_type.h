@@ -1,5 +1,6 @@
 #pragma once
-#ifdef POCKET_B31
+#include "build_flags.h"
+#ifdef KIPHONE_B31
 #include "ink_font_b31.h"
 #else
 #include "ink_font_data.h"

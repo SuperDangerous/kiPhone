@@ -2,10 +2,11 @@ const {chromium}=require("playwright");
 const {readFileSync}=require("fs");
 const assert=require("node:assert/strict");
 (async()=>{
-  const {POCKET_TEST_GATEWAY:url,POCKET_TEST_KEYS:keyPath,POCKET_TEST_WAV:wav}=process.env;
+  const url=env("TEST_GATEWAY"),keyPath=env("TEST_KEYS"),wav=env("TEST_WAV");
   if(!url?.startsWith("https://localhost:")||!(keyPath && require("node:path").isAbsolute(keyPath))||!wav)throw Error("Use isolated loopback test fixtures.");
+const env = require("./env.cjs");
   const keys=JSON.parse(readFileSync(keyPath));
-  const browser=await chromium.launch({executablePath:process.env.POCKET_CHROMIUM,
+  const browser=await chromium.launch({executablePath:env("CHROMIUM"),
     args:["--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream","--use-file-for-fake-audio-capture="+wav]});
   try{
     const context=await browser.newContext({ignoreHTTPSErrors:true,permissions:["microphone"]});

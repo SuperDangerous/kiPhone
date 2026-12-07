@@ -217,7 +217,7 @@ const radio3d = (() => {
     .catch(() => {});
   fetch("paper-font.bin")
     .then(async (r) => {
-      if (!r.ok) throw Error("The radio font is unavailable");
+      if (!r.ok) throw Error("The kiPhone font is unavailable");
       const bytes = await r.arrayBuffer();
       fonts = new DataView(bytes);
       lastFrame = "";
@@ -548,7 +548,7 @@ const radio3d = (() => {
         ? (state.replyTo ? "Reply to " + state.replyTo : state.target) +
           ". " +
           state.mode
-        : "Radio asleep";
+        : "kiPhone asleep";
       if (on) panel.submit(frame());
       else panel.power(false, frame());
       return;

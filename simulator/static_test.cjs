@@ -5,6 +5,7 @@ const { chromium } = require("playwright");
 const http = require("node:http");
 const fs = require("node:fs/promises");
 const path = require("node:path");
+const env = require("./env.cjs");
 const prefix = "/site/simulator/";
 const root = path.resolve(__dirname, "../site/simulator");
 const contentTypes = {".html":"text/html", ".js":"text/javascript", ".css":"text/css", ".png":"image/png", ".webp":"image/webp"};
@@ -24,10 +25,10 @@ const server = http.createServer(async (req, res) => {
   try {
     await new Promise((resolve,reject) => {
       server.once("error",reject);
-      server.listen(Number(process.env.POCKET_TEST_PORT || 0),"127.0.0.1",resolve);
+      server.listen(Number(env("TEST_PORT") || 0),"127.0.0.1",resolve);
     });
     const url = "http://127.0.0.1:" + server.address().port;
-    browser=await chromium.launch({executablePath:process.env.POCKET_CHROMIUM,
+    browser=await chromium.launch({executablePath:env("CHROMIUM"),
       args:["--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream"]});
     for(const viewport of [{width:1280,height:800},{width:375,height:812}]) {
       const ctx=await browser.newContext({viewport,permissions:["microphone"],reducedMotion:"reduce"});
@@ -90,7 +91,7 @@ const server = http.createServer(async (req, res) => {
       await p.keyboard.press("Enter");
       await p.waitForFunction(()=>!radio3d.menu());
       assert.deepEqual(errors,[]); assert.deepEqual(requests,[]);
-      if(process.env.POCKET_TEST_OUTPUT) await p.screenshot({path:path.join(process.env.POCKET_TEST_OUTPUT,"demo-"+viewport.width+".png"),fullPage:true});
+      if(env("TEST_OUTPUT")) await p.screenshot({path:path.join(env("TEST_OUTPUT"),"demo-"+viewport.width+".png"),fullPage:true});
       await ctx.close();
     }
     console.log("Passed desktop and mobile static demo, keyboard and CAD keys, microphone playback data, scripted replies, cancellation and offline request boundary.");

@@ -16,11 +16,11 @@ On the static site, the side keys also accept taps and holds. In the full bench 
 
 ### Audio and questions
 
-Install FFmpeg for voice encoding and decoding. Spoken answers use the system `say` program on macOS or `espeak-ng` on Linux. For transcription, install whisper.cpp's `whisper-cli` on PATH and place `ggml-base.en.bin` in `~/.cache/kiphone/models/`. Set `POCKET_MODELS` to use another directory. Check `/api/health` for detected adapters. [whisper.cpp model setup](https://github.com/ggml-org/whisper.cpp#quick-start)
+Install FFmpeg for voice encoding and decoding. Spoken answers use the system `say` program on macOS or `espeak-ng` on Linux. For transcription, install whisper.cpp's `whisper-cli` on PATH and place `ggml-base.en.bin` in `~/.cache/kiphone/models/`. Set `KIPHONE_MODELS` to use another directory. Check `/api/health` for detected adapters. [whisper.cpp model setup](https://github.com/ggml-org/whisper.cpp#quick-start)
 
 The adult Test bench can supply a typed phrase, inject a parent reply, play delivered audio and simulate signal loss. Direct family messages bypass the question model. In the Ask channel, French municipal population questions use the bundled Insee 2023 reference table. Other questions use a signed-in Codex CLI on PATH. The relay sends the transcript and recent Ask turns to that service. Answers, clarification and explicitly addressed family messages are distinct actions. Original family audio remains playable while captioning is pending.
 
-Private recordings, receipts and the database live in the per-user kiPhone application data directory. On macOS this is `~/Library/Application Support/kiPhone`; Linux uses `$XDG_DATA_HOME/kiphone`. Existing installations continue to use their previous data and model directories. Set `POCKET_DATA` to override the data location and `POCKET_PORT` to change the launcher's port. Local family messages stay in a private test mailbox by default. [Optional TLS family gateway and WhatsApp adapter](gateway.md)
+Private recordings, receipts and the database live in the per-user kiPhone application data directory. On macOS this is `~/Library/Application Support/kiPhone`; Linux uses `$XDG_DATA_HOME/kiphone`. Existing installations continue to use their previous data and model directories. Set `KIPHONE_DATA` to override the data location and `KIPHONE_PORT` to change the launcher's port. Local family messages stay in a private test mailbox by default. [Optional TLS family gateway and WhatsApp adapter](gateway.md)
 
 ### Network and display simulation
 
@@ -43,8 +43,8 @@ npx playwright install chromium
 npm test
 ```
 
-The Python checks need FFmpeg, OpenSSL and a C++ compiler. The JavaScript smoke test serves a temporary local site and exercises navigation, mock replies and a simulated microphone on desktop and mobile layouts. Set `POCKET_CHROMIUM` to a browser executable to override Playwright's browser.
+The Python checks need FFmpeg, OpenSSL and a C++ compiler. The JavaScript smoke test serves a temporary local site and exercises navigation, mock replies and a simulated microphone on desktop and mobile layouts. Set `KIPHONE_CHROMIUM` to a browser executable to override Playwright's browser.
 
-The other browser suites exercise a running, disposable relay. Set `POCKET_TEST_URL`, `POCKET_TEST_OUTPUT` and `POCKET_TEST_WAV` to a local test URL, output directory and synthetic microphone WAV. The spoken suite expects a recording asking “Why does the sky look blue?”, plus working transcription, Codex and speech synthesis. The recovery suite starts its own relay. Avoid running integration tests against a personal mailbox.
+The other browser suites exercise a running, disposable relay. Set `KIPHONE_TEST_URL`, `KIPHONE_TEST_OUTPUT` and `KIPHONE_TEST_WAV` to a local test URL, output directory and synthetic microphone WAV. The spoken suite expects a recording asking “Why does the sky look blue?”, plus working transcription, Codex and speech synthesis. The recovery suite starts its own relay. Avoid running integration tests against a personal mailbox.
 
 Run `python3 export_display.py` after changing the firmware's home screen or glyphs. It rebuilds the public demo's frame PNGs, font ROM and icon ROM using a temporary data store. The retained CAD projections correspond to the same B31 revision as the manufacturing files.

@@ -2,10 +2,11 @@
 const assert = require("node:assert/strict");
 const {chromium} = require("playwright");
 const {choose,record,openMenu,highlight,step} = require("./test_keys.cjs");
-const url=process.env.POCKET_TEST_URL, fixture=process.env.POCKET_TEST_WAV;
+const env = require("./env.cjs");
+const url=env("TEST_URL"), fixture=env("TEST_WAV");
 if (!url || !fixture) throw Error("Set the isolated relay URL and microphone fixture.");
 (async()=>{
- const browser=await chromium.launch({executablePath:process.env.POCKET_CHROMIUM,args:["--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream","--use-file-for-fake-audio-capture="+fixture]});
+ const browser=await chromium.launch({executablePath:env("CHROMIUM"),args:["--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream","--use-file-for-fake-audio-capture="+fixture]});
  try {
   const page=await browser.newPage({permissions:["microphone"],reducedMotion:"reduce"});
   const state=async()=>(await page.request.get(url+"/api/state")).json();

@@ -4,18 +4,19 @@ const { chromium } = require("playwright");
 const fs = require("node:fs");
 const path = require("node:path");
 const assert = require("node:assert/strict");
-const url = process.env.POCKET_TEST_URL;
-const wav = process.env.POCKET_TEST_WAV;
-const output = process.env.POCKET_TEST_OUTPUT;
+const env = require("./env.cjs");
+const url = env("TEST_URL");
+const wav = env("TEST_WAV");
+const output = env("TEST_OUTPUT");
 if (!url || !wav || !output)
   throw Error(
-    "Set POCKET_TEST_URL, POCKET_TEST_WAV and POCKET_TEST_OUTPUT. The WAV must ask why the sky looks blue.",
+    "Set KIPHONE_TEST_URL, KIPHONE_TEST_WAV and KIPHONE_TEST_OUTPUT. The WAV must ask why the sky looks blue.",
   );
 fs.mkdirSync(output, { recursive: true });
 (async () => {
   const browser = await chromium.launch({
     executablePath:
-      process.env.POCKET_CHROMIUM,
+      env("CHROMIUM"),
     args: [
       "--use-fake-device-for-media-stream",
       "--use-fake-ui-for-media-stream",
@@ -44,7 +45,7 @@ fs.mkdirSync(output, { recursive: true });
         if (failed) throw Error(failed.reason);
         await page.waitForTimeout(300);
       } while (Date.now() < deadline);
-      throw Error("Timed out waiting for the radio");
+      throw Error("Timed out waiting for kiPhone");
     };
     assert.equal(
       (await snapshot()).notes.length,

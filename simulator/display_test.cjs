@@ -4,14 +4,15 @@ const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
 const path = require("node:path"),
   fs = require("node:fs");
-const url = process.env.POCKET_TEST_URL,
-  out = process.env.POCKET_TEST_OUTPUT;
-if (!url || !out) throw Error("Set POCKET_TEST_URL and POCKET_TEST_OUTPUT.");
+const env = require("./env.cjs");
+const url = env("TEST_URL"),
+  out = env("TEST_OUTPUT");
+if (!url || !out) throw Error("Set KIPHONE_TEST_URL and KIPHONE_TEST_OUTPUT.");
 fs.mkdirSync(out, { recursive: true });
 (async () => {
   const browser = await chromium.launch({
     executablePath:
-      process.env.POCKET_CHROMIUM,
+      env("CHROMIUM"),
   });
   try {
     for (const [label, w, h, dpr] of [

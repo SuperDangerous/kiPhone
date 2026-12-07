@@ -1,4 +1,5 @@
 #pragma once
+#include "build_flags.h"
 #include "handset.h"
 #include "ink_type.h"
 #include "menu_icons.h"
@@ -6,7 +7,7 @@
 #include <string.h>
 namespace pocket {
 struct MenuFrame {
-#ifdef POCKET_B31
+#ifdef KIPHONE_B31
   static constexpr unsigned capacity = 7; // Six actions plus Back.
 #else
   static constexpr unsigned capacity = 6;
@@ -17,9 +18,9 @@ struct MenuFrame {
   uint8_t count, selected;
 };
 struct Paper {
-#ifdef POCKET_B31
+#ifdef KIPHONE_B31
   static constexpr int width = 480, height = 800, unit = 3, faceScale = 3, rowStep = 31;
-#elif defined(POCKET_PANEL_266)
+#elif defined(KIPHONE_PANEL_266)
   static constexpr int unit = 1, width = 152, height = 296, faceScale = 3, rowStep = 34;
 #else
   static constexpr int unit = 1, width = 122, height = 250, faceScale = 2, rowStep = 29;

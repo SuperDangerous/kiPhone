@@ -11,8 +11,8 @@ jobs:
         with:
           python-version: '3.12'
       - run: python tools/check_release.py
-      - run: c++ -std=c++14 firmware/switch-test/test/navigation.cpp -o /tmp/radio-navigation && /tmp/radio-navigation
-      - run: c++ -std=c++14 firmware/test/gps.cpp -o /tmp/radio-gps && /tmp/radio-gps
+      - run: c++ -std=c++14 firmware/switch-test/test/navigation.cpp -o /tmp/kiphone-navigation && /tmp/kiphone-navigation
+      - run: c++ -std=c++14 firmware/test/gps.cpp -o /tmp/kiphone-gps && /tmp/kiphone-gps
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg espeak-ng
       - run: python -m unittest discover -s simulator -p "test_*.py"
       - name: Test the static handset on desktop and mobile

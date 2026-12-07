@@ -10,11 +10,12 @@ import subprocess
 import tempfile
 import urllib.request
 import wave
+from paths import env_setting
 
 
 def model_path():
     filename = "ggml-base.en.bin"
-    if configured := os.environ.get("POCKET_MODELS"):
+    if configured := env_setting("MODELS"):
         return Path(configured).expanduser() / filename
     cache = Path.home() / ".cache"
     current = cache / "kiphone/models" / filename
@@ -125,7 +126,7 @@ def answer(text, context=None):
         "messages": [
             {
                 "role": "system",
-                "content": "You are the family radio. Answer the child's question directly in one or two short, accurate sentences suitable for a young child. If you do not know, say so. Never pretend to be a parent, send messages or contact anyone.",
+                "content": "You are kiPhone, the family voice messenger. Answer the child's question directly in one or two short, accurate sentences suitable for a young child. If you do not know, say so. Never pretend to be a parent, send messages or contact anyone.",
             },
             *(context or []),
             {"role": "user", "content": text},
@@ -136,7 +137,7 @@ def answer(text, context=None):
     }
     request = urllib.request.Request(
         "http://127.0.0.1:"
-        + os.environ.get("POCKET_AI_PORT", "18774")
+        + env_setting("AI_PORT", "18774")
         + "/v1/chat/completions",
         data=json.dumps(body).encode(),
         headers={"Content-Type": "application/json"},
