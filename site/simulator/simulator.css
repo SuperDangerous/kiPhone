@@ -19,6 +19,16 @@
 #upHit { top:48.2143%; height:8.1%; }
 #selectHit { top:57.143%; height:8.1%; }
 #downHit { top:66.071%; height:8.1%; }
+/* Large touch keys, shown under the handset on small screens where the side keys are too small to hit. */
+.pad { display:none; }
+.pad button { display:inline-flex; align-items:center; justify-content:center; gap:10px; min-height:56px; border:1px solid var(--line-2); border-bottom-width:3px; border-radius:16px; background:var(--card); color:var(--ink); font:600 1rem/1 var(--sans); touch-action:none; -webkit-user-select:none; user-select:none; cursor:pointer; transition:transform .08s, border-bottom-width .08s, background .15s; }
+.pad button svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+.pad button.down { transform:translateY(2px); border-bottom-width:1px; background:var(--paper-2); }
+.pad .pad-talk { grid-column:1 / -1; background:var(--signal); border-color:#e8742d; color:#24140a; min-height:64px; font-size:1.0625rem; }
+.pad .pad-talk.down { background:#f27d36; }
+.pad-dot { width:10px; height:10px; border-radius:50%; background:#24140a; opacity:.75; }
+.pad-talk.down .pad-dot { background:#b3261e; opacity:1; animation:rec 1s infinite; }
+@keyframes rec { 50% { opacity:.35; } }
 .side h1 { font-size:var(--step-4); font-stretch:90%; letter-spacing:-.045em; line-height:.92; margin-top:18px; max-width:9ch; }
 .sim-intro { color:var(--ink-2); font-size:var(--step-1); line-height:1.5; margin:22px 0 28px; max-width:36ch; }
 .reading { display:grid; gap:6px; padding:18px 20px; border-radius:var(--radius-s); background:var(--card); border:1px solid var(--line); min-height:7rem; }
@@ -43,6 +53,8 @@ kbd.talk { background:var(--signal); border-color:#e8742d; color:#24140a; }
   .side h1 { max-width:none; }
   .sim-intro { margin:12px 0 18px; }
   .reading { min-height:0; }
+  @media (pointer:coarse) { .keys { display:none; } }
+  .js .pad { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:-8px; }
 }
 @media (max-width:360px) {
   .rail button { min-height:27px; }

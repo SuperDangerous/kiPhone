@@ -732,7 +732,7 @@ const radio3d = (() => {
     next,
     select: choose,
     motion(key, down) {
-      document.getElementById(key + "Hit")?.classList.toggle("down", down);
+      for (const el of document.querySelectorAll(`[data-key="${key}"]`)) el.classList.toggle("down", down);
     },
   };
 })();

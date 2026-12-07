@@ -1,6 +1,6 @@
 <p align="center"><img src="site/assets/handset.webp" width="520" alt="The kiPhone handset: a blue phone with an e-paper screen showing Mom's portrait and four keys on its side"></p>
 
-<h1 align="center">kiPhone</h1>
+<h1 align="center"><img src="site/assets/brand/logo.svg" height="56" alt="kiPhone"></h1>
 
 <p align="center"><strong>A first phone with four keys and no apps. Kids talk to the people they love and ask big questions.<br>Families build it together and learn how a phone really works.</strong></p>
 

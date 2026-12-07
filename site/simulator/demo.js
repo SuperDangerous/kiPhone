@@ -213,12 +213,12 @@ function release(key, cancel = false) {
   if (key === "talk") releaseCapture(cancel);
 }
 const mapping = {KeyT:"talk", ArrowUp:"up", Enter:"select", ArrowDown:"down"};
-for (const el of document.querySelectorAll(".rail button")) {
+for (const el of document.querySelectorAll(".rail button, .pad button")) {
   const key = el.dataset.key;
   el.addEventListener("pointerdown", e => {
     if (!e.isPrimary || e.button !== 0) return;
     e.preventDefault();
-    el.closest(".workbench").focus({preventScroll:true});
+    document.querySelector(".workbench").focus({preventScroll:true});
     el.setPointerCapture(e.pointerId); press(key);
   });
   el.addEventListener("pointerup", () => release(key));

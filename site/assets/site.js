@@ -12,6 +12,31 @@
   }
 
   const head = document.querySelector(".site-head");
+  // Mobile menu: a full-screen sheet under the header. Escape, a link or the button closes it.
+  const btn = document.querySelector(".menu-btn");
+  const menu = document.getElementById("site-menu");
+  if (btn && menu) {
+    const label = btn.querySelector(".menu-label");
+    const set = open => {
+      btn.setAttribute("aria-expanded", String(open));
+      btn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+      if (label) label.textContent = open ? "Close" : "Menu";
+      menu.classList.toggle("open", open);
+      document.documentElement.classList.toggle("menu-open", open);
+    };
+    set(false);
+    btn.addEventListener("click", () => {
+      const open = btn.getAttribute("aria-expanded") !== "true";
+      set(open);
+      if (open) menu.querySelector("a")?.focus({ preventScroll: true });
+    });
+    menu.addEventListener("click", e => { if (e.target.closest("a")) set(false); });
+    addEventListener("keydown", e => { if (e.key === "Escape" && menu.classList.contains("open")) { set(false); btn.focus(); } });
+    matchMedia("(min-width: 901px)").addEventListener("change", e => { if (e.matches) set(false); });
+  }
+  const measure = () => head && document.documentElement.style.setProperty("--head-h", head.offsetHeight + "px");
+  measure();
+  addEventListener("resize", measure, { passive: true });
   const onScroll = () => head && head.classList.toggle("scrolled", scrollY > 8);
   addEventListener("scroll", onScroll, { passive: true });
   onScroll();
@@ -44,7 +69,12 @@
     if (first) { first = false; if (scrollY < 200) return; }
     for (const e of entries) if (e.isIntersecting) {
       links.forEach(a => a.removeAttribute("aria-current"));
-      byId.get(e.target.id)?.setAttribute("aria-current", "true");
+      const link = byId.get(e.target.id);
+      if (!link) continue;
+      link.setAttribute("aria-current", "true");
+      // Keep the active chip in view when the contents scroll sideways on small screens.
+      const bar = link.parentElement;
+      if (bar.scrollWidth > bar.clientWidth) bar.scrollTo({ left: link.offsetLeft - bar.clientWidth / 2 + link.offsetWidth / 2, behavior: "smooth" });
     }
   }, { rootMargin: "-30% 0px -60% 0px" });
   byId.forEach((_, id) => { const s = document.getElementById(id); if (s) spy.observe(s); });
