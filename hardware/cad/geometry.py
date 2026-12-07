@@ -11,6 +11,16 @@ import trimesh
 HERE = Path(__file__).resolve().parent
 M, C = md.Manifold, md.CrossSection
 BACK, FACE = -11.9, 10.8
+# Centres of the four 2.0 mm plated holes in the H707 STEP, PCB-local XY.
+BOARD_HOLES = (
+    (-13.8557, 52.6034),
+    (13.8557, -52.9844),
+    (13.8557, 52.6034),
+    (-13.8557, -52.9844),
+)
+# Use both USB-side holes and the opposite crown hole. Leave the fourth
+# factory hole empty above the heel antenna and its coax connection.
+BOARD_MOUNTS = (1, 2, 3)
 
 
 def box(x, y, z, w, h, d):
@@ -79,28 +89,51 @@ def rounded_key(y, length):
     )
 
 
+def flex_edges(t):
+    """GDEY0426T82 front view, crown up. Pin 1 is nearest +X."""
+    right = 62.37 / 2 - np.interp(t, [13.60, 16.43], [17.84, 24.85])
+    left = 62.37 / 2 - np.interp(t, [14.89, 16.43], [17.84 + 23.50, 24.85 + 12.50])
+    return left, right
+
+
 def flex_path(y, z, r, terminal_y):
     # Ribbon wraps at the crown with a straight stiffened terminal.
-    straight = 1.205
-    pts = [(y, z), (y + straight, z)]
-    pts += [
-        (y + straight + r * math.sin(a), z - r + r * math.cos(a))
-        for a in np.linspace(0.035, np.pi, 45)
-    ]
-    pts += [(v, z - 2 * r) for v in np.linspace(y + straight - 0.30, terminal_y, 70)]
-    pts = np.array(pts)
-    lengths = np.r_[0, np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))]
-    tangent = np.gradient(pts, axis=0)
-    tangent /= np.linalg.norm(tangent, axis=1)[:, None]
-    normals = tangent[:, ::-1] * [-1, 1]
+    straight = (24.0 - math.pi * r - (y - terminal_y)) / 2
+    # Parameterise by developed length so the neck, PI and contact end have
+    # their own stations. Front view of the drawing is rotated with flex up.
+    turn_end = straight + math.pi * r
+    stations = np.unique(
+        np.r_[
+            0,
+            straight,
+            np.linspace(straight, turn_end, 69),
+            turn_end,
+            13.60,
+            14.89,
+            16.43,
+            20.449,
+            20.45,
+            24.0,
+        ]
+    )
     vertices = []
-    for yz, n, t in zip(pts, normals, lengths):
-        width = np.interp(t, [0, 9, 16, 24], [31.5, 31.5, 12.5, 12.5])
-        thick = 0.30 if t >= lengths[-1] - 3.55 else 0.15
-        for sign, face in [(-1, -1), (1, -1), (1, 1), (-1, 1)]:
-            vertices.append([-0.085 + sign * width / 2, *(yz + face * n * thick / 2)])
+    for t in stations:
+        if t < straight:
+            yz, normal = (y + t, z), (0, 1)
+        elif t <= turn_end:
+            a = (t - straight) / r
+            yz = (y + straight + r * math.sin(a), z - r + r * math.cos(a))
+            normal = (math.sin(a), math.cos(a))
+        else:
+            yz, normal = (y + straight - (t - turn_end), z - 2 * r), (0, -1)
+        left, right = flex_edges(t)
+        # PI builds up on the back only. The copper side stays coplanar as
+        # it enters the ZIF; +normal is the contact face after folding.
+        back = -0.225 if t >= 20.45 else -0.075
+        for x, offset in [(left, back), (right, back), (right, 0.075), (left, 0.075)]:
+            vertices.append([x, *(np.array(yz) + offset * np.array(normal))])
     faces = [[0, 1, 2], [0, 2, 3]]
-    for i in range(len(pts) - 1):
+    for i in range(len(stations) - 1):
         for j in range(4):
             a = 4 * i + j
             b = 4 * i + (j + 1) % 4
@@ -175,9 +208,25 @@ def electronics():
         "#a1a39a",
     )
     register(parts, "E-paper active", box(0, 0, 9.466, 55.68, 92.8, 0.012), "#e8e7d8")
-    register(
-        parts, "Display flex envelope", flex_path(56.19, 8.91, 2.175, 41.45), "#c78c42"
+    tail_y = 41.45
+    flex = flex_path(56.19, 8.91, 2.2125, tail_y)
+    # The 24 exposed faces are flush with the 0.30 mm stiffened terminal.
+    # After the return bend they face -Z. Pin 1 is nearest +X.
+    fingers = join(
+        [
+            box(
+                62.37 / 2 - 24.85 - 0.5 - i * 0.5,
+                tail_y + 3.15 / 2,
+                4.420,
+                0.35,
+                3.15,
+                0.020,
+            )
+            for i in range(24)
+        ]
     )
+    register(parts, "Display flex envelope", flex - fingers, "#c78c42")
+    register(parts, "FPC contacts", fingers, "#e7bf71")
     # ZIF faces the crown; 41 x 22 mm populated side faces the main PCB.
     register(parts, "DESPI-C02 PCB", pad(0, 33.15, 5.62, 41, 22, 1.6, 0.45), "#466c82")
     register(
@@ -205,26 +254,21 @@ def electronics():
         component_envelope("battery").translate((-2.5, 12, 2.10)),
         "#d7ad73",
     )
-    for xx, yy in ((-13.8557, 52.6034), (13.8557, -52.9844)):
+    for num in BOARD_MOUNTS:
+        xx, yy = BOARD_HOLES[num - 1]
         x = xx + board_dx
-        # A side-loading nut sits beneath the board support plane.
-        post = cyl(x, yy, BACK + 1.2, 3.2, (board_dz - 1.20) - (BACK + 1.2))
-        nut_z = board_dz - 4.95
-        pocket = cyl(x, yy, nut_z, 3.43 / math.sqrt(3), 1.60, 6) + box(
-            x - 2.4, yy, nut_z + 0.80, 4.8, 3.43, 1.60
-        )
-        post -= pocket + cyl(x, yy, board_dz - 6.1, 0.94, 7.5)
-        register(parts, "Board support " + str(1 if yy > 0 else 2), post, "#2c5964")
-        num = 1 if yy > 0 else 2
-        # M1.6 x 6 nominal screw and 3.2 mm across-flats steel nut.
-        headbase = board_dz + 0.02
-        screw = cyl(x, yy, headbase - 6, 0.80, 6.00) + cyl(x, yy, headbase, 1.50, 1.60)
-        screw -= cyl(x, yy, headbase + 0.80, 0.75 / math.cos(math.pi / 6), 1.0, 6)
-        nut = cyl(x, yy, nut_z + 0.12, 3.2 / math.sqrt(3), 1.30, 6) - cyl(
-            x, yy, nut_z, 0.815, 1.8
-        )
-        register(parts, "Board screw " + str(num), screw, "#89969c")
-        register(parts, "Board nut " + str(num), nut, "#89969c")
+        # A straight post takes a 1.6 x 6 mm thread-forming screw. The
+        # hand-built pilot and its formed-thread envelope share this axis.
+        seat = board_dz - 1.20
+        post = cyl(x, yy, BACK + 1.2, 3.2, seat - (BACK + 1.2))
+        register(parts, "Board support " + str(num), post, "#2c5964")
+        # Minischrauben TP pan head, maximum supplier head envelope. The shank
+        # shows major diameter. Pitch and Phillips recess are not dimensioned.
+        headbase = board_dz
+        screw = cyl(x, yy, headbase - 6, 0.80, 6.00) + cyl(x, yy, headbase, 1.40, 0.85)
+        slot = box(x, yy, headbase + 0.79, 1.50, 0.30, 0.40)
+        screw -= slot + box(x, yy, headbase + 0.79, 0.30, 1.50, 0.40)
+        register(parts, "Board screw " + str(num), screw, "#686b69")
     sy, sz = -43.0, -1.85
     spk = xr(-32.30, -29.30, sy, sz, 15, 11, 0.8)
     register(parts, "Same Sky speaker", spk, "#4e585b")
@@ -232,11 +276,6 @@ def electronics():
         -33, -32, sy, sz, 13.1, 9.1, 0.6
     )
     register(parts, "Speaker rim foam", foam, "#35393a")
-    cup = xr(-32.55, -21.95, sy, sz, 18.55, 14.55, 1.6) - xr(
-        -33, -23.40, sy, sz, 15.65, 11.65, 0.88
-    )
-    cup -= box(-24.4, sy + 7.7, sz, 2.0, 4, 0.95)
-    register(parts, "Speaker cup", cup, "#667d81")
     mx, my = 0, -57.15
     mic = component_envelope("microphone").translate((mx + 16.75, my + 14.2, -1.12))
     register(parts, "Adafruit 3421 mic", mic, "#a16d58")

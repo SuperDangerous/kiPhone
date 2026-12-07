@@ -124,8 +124,14 @@ void recordStart() {
     else { recording.close(); radio.mode=Ready; feedback("Storage unavailable"); }
   }
   preCount=0; bufferTalk=false;
+#ifdef POCKET_B31
+  digitalWrite(12, recording ? LOW : HIGH);
+#endif
 }
 void recordEnd(bool keep) {
+#ifdef POCKET_B31
+  digitalWrite(12, HIGH);
+#endif
   if (!recording)
     return;
   bool ok = false;
@@ -291,6 +297,10 @@ void command(const String &s) {
       Serial.println("BAD");
       return;
     }
+    if (LittleFS.exists("/r" + id)) {
+      Serial.println("HAVE");
+      return;
+    }
     File dir = LittleFS.open("/");
     for (File item = dir.openNextFile(); item; item = dir.openNextFile()) {
       String name = item.path();
@@ -338,9 +348,12 @@ void usbStep() {
       File f = LittleFS.open("/receive.tmp");
       bool ok = !rxLeft && checkWav(f);
       f.close();
-      if (ok && LittleFS.rename("/receive.tmp", rxName))
+      if (ok && LittleFS.rename("/receive.tmp", rxName)) {
+#ifdef POCKET_B31
+        notifications::inbox().stored(rxName[rxName.length() - 5]);
+#endif
         Serial.println("OK");
-      else {
+      } else {
         LittleFS.remove("/receive.tmp");
         Serial.println("BAD");
       }
@@ -362,12 +375,12 @@ void usbStep() {
 }
 // File names carry the sender and durable sequence. The USB bench protocol
 // transports PCM; the parent transcript stays at the relay.
-enum class Page { Home, Menu, Inbox, Outbox };
+enum class Page { Home, Menu, Inbox, Outbox, Device };
 Page page = Page::Home;
 size_t choice = 0;
 size_t firstFile = 0;
 std::vector<String> menuFiles;
-const char *pages[] = {"Home","Menu","Inbox","Outbox"};
+const char *pages[] = {"Home","Menu","Inbox","Outbox","Device"};
 #ifdef POCKET_B31
 const Target destinations[] = {Ask, Mom, Dad};
 const char *menuItems[] = {"Ask","Mom","Dad","Inbox","Outbox"};
@@ -376,6 +389,13 @@ const Target destinations[] = {Dad, Mom, Ask};
 const char *menuItems[] = {"Dad","Mom","Ask","Inbox","Outbox"};
 #endif
 void openPage(Page p) {
+#ifdef POCKET_B31
+  if (page == Page::Device) device::setSearch(false);
+  if (p == Page::Device) {
+    device::cardMiB.store(-1);
+    device::checkCard.store(true);
+  }
+#endif
   page = p;
   firstFile = 0;
   choice = 0;
@@ -400,6 +420,10 @@ size_t visibleFiles() {
   return std::min<size_t>(4, menuFiles.size() - firstFile);
 }
 size_t entryCount() {
+#ifdef POCKET_B31
+  if (page == Page::Device) return 2;
+  if (page == Page::Menu) return 7;
+#endif
   if (page == Page::Menu) return 6;
   return visibleFiles() + (menuFiles.size() > 5 ? 2 : 1);
 }
@@ -407,7 +431,14 @@ void chooseEntry() {
   if (choice == entryCount() - 1) {
     replyTarget=-1;
     openPage(Page::Home);
-  } else if (page == Page::Menu) {
+  }
+#ifdef POCKET_B31
+  else if (page == Page::Device) {
+    if (device::reports) device::setSearch(device::screen.phase != pocket::GpsPhase::Searching);
+    else device::screen.phase = pocket::GpsPhase::Unavailable;
+  } else if (page == Page::Menu && choice == 5) openPage(Page::Device);
+#endif
+  else if (page == Page::Menu) {
     if (choice < 3) {
       replyTarget=-1;
       radio.target = destinations[choice];
@@ -436,6 +467,30 @@ void menuFrame(MenuFrame &frame) {
   if (page == Page::Menu) {
     static constexpr MenuIcon icons[] = {static_cast<MenuIcon>(destinations[0]), MenuIcon::Mom, static_cast<MenuIcon>(destinations[2]), MenuIcon::Inbox, MenuIcon::Outbox};
     for (size_t i=0; i<5; ++i) row(menuItems[i],icons[i]);
+#ifdef POCKET_B31
+    row("Device", MenuIcon::Device);
+  } else if (page == Page::Device) {
+    device::readReport();
+    const auto &info = device::screen;
+    row(info.phase == pocket::GpsPhase::Searching ? "Stop GPS" : "Find GPS", MenuIcon::Device);
+    char value[26];
+    if (info.phase == pocket::GpsPhase::Fixed) {
+      row(info.fix.mode == 3 ? "3D fix" : "2D fix", MenuIcon::None);
+      snprintf(value, sizeof(value), "Lat %.5f", info.fix.latitude);
+      row(value, MenuIcon::None);
+      snprintf(value, sizeof(value), "Lon %.5f", info.fix.longitude);
+      row(value, MenuIcon::None);
+    } else {
+      const char *label = info.phase == pocket::GpsPhase::Searching ? "Finding satellites" :
+          info.phase == pocket::GpsPhase::TimedOut ? "No GPS fix" :
+          info.phase == pocket::GpsPhase::Unavailable ? "GPS unavailable" : "GPS off";
+      row(label, MenuIcon::None);
+    }
+    const int mib = device::cardMiB.load();
+    if (mib > 0) snprintf(value, sizeof(value), "SD: %d MiB", mib);
+    row(mib > 0 ? value : mib < 0 ? "Checking SD" : "No readable SD", MenuIcon::None);
+    frame.selected = choice ? frame.count : 0;
+#endif
   } else if (menuFiles.empty()) {
     row("No messages", MenuIcon::None);
     frame.selected = 1;
@@ -463,8 +518,8 @@ void menuCue(int t,int p) {
   if (page==Page::Home || !fsOK || !board::audioOK || recording || playing) return;
   MenuFrame frame={};menuFrame(frame);
   if(frame.selected>=frame.count) return;
-  const char *names[]={"dad","mom","ask","inbox","outbox","back","more"};
-  String name=frame.rows[frame.selected];name.toLowerCase();
+  const char *names[]={"dad","mom","ask","inbox","outbox","back","more","device","find-gps","stop-gps"};
+  String name=frame.rows[frame.selected];name.toLowerCase();name.replace(' ','-');
   for(auto cue:names) {
     if(name==cue && LittleFS.exists("/cues/"+name+".wav")) {
       playFile("/cues/"+name+".wav");radio.mode=Ready;return;
@@ -602,6 +657,9 @@ void loop() {
   if(relay::changed.exchange(false)) scan();
 #else
   usbStep();
+#endif
+#ifdef POCKET_B31
+  board::hapticStep(radio.mode == Ready && !talk.raw && !recording && !playing);
 #endif
   screen();
   delay(1);

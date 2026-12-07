@@ -1,6 +1,6 @@
 # Four-button bench test
 
-This USB serial program runs on the H707 and exercises the B31 switch cassette. Family messaging, audio capture and the display remain in the handset application. The bench program reports actions and analog readings and can run from a bench USB supply.
+This USB serial program runs on the H707 and exercises the four B31 tactile switches. Family messaging, audio capture and the display remain in the handset application. The bench program reports actions and analog readings and can run from a bench USB supply.
 
 ## Wiring
 

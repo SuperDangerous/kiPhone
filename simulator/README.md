@@ -24,6 +24,8 @@ Private recordings, receipts and the database live in the per-user kiPhone appli
 
 ### Network and display simulation
 
+A newly delivered Dad or Mom note produces one short tap once the handset is quiet. Both simulators animate the handset and use browser vibration when available. Reduce Motion suppresses the visual movement.
+
 The simulated uplink defaults to 256 kb/s or 64 kb/s in weak coverage. The selectable profiles are 64, 256 and 1,000 kb/s. The downlink is twice the effective uplink. The relay measures the actual encoded Opus or PCM payload. After the local relay receives the recording, simulated network progress begins once the first bytes move. The relay checkpoints progress and resumes after outages or restarts.
 
 The pinned display driver specifies a 1.6 s full refresh and a 0.6 s partial update. The simulator models changed pixels, retained pixels, a six-write cleaning interval, wake-up cleaning and a single pending frame. Reduce Motion settles frames immediately. Optical performance needs confirmation on a physical panel.

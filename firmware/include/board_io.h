@@ -3,6 +3,11 @@
 #include "relay_lte.h"
 #include "paper.h"
 #include <Arduino.h>
+#ifdef POCKET_B31
+#include "device_status.h"
+#include "notifications.h"
+#include <esp_timer.h>
+#endif
 #include <GxEPD2_BW.h>
 #include <SPI.h>
 #include <new>
@@ -81,7 +86,7 @@ inline String at(const char *command) {
   while (millis() - start < 850 && s.length() < 320) {
     while (Serial1.available() && s.length() < 320)
       s += (char)Serial1.read();
-    if (s.indexOf("\r\nOK") >= 0 || s.indexOf("ERROR") >= 0)
+    if (s.indexOf("\r\nOK\r\n") >= 0 || s.indexOf("ERROR") >= 0)
       break;
     delay(8);
   }
@@ -114,17 +119,56 @@ inline void modemTask(void *) {
     uint32_t total = 0;
     for (int i=0; i<8; ++i) total += analogReadMilliVolts(4);
     batteryBars = pocket::batteryLevel((total * 2) / 8);
+#ifdef POCKET_B31
+    // GNSS and LTE share Serial1. A manual fix yields the UART back to
+    // the relay when it completes, is cancelled, or reaches its time limit.
+    if (device::service(at)) { delay(650); continue; }
+#endif
 #ifdef POCKET_LTE
     if (carrier==uint8_t(pocket::Network::Online) || carrier==uint8_t(pocket::Network::DataWait)) relay::step();
 #endif
     delay(3500);
   }
 }
+#ifdef POCKET_B31
+constexpr int hapticPin = 44; // RX header, UART0 unused with native USB CDC.
+static esp_timer_handle_t hapticTimer = nullptr;
+inline void stopVibration(void *) { digitalWrite(hapticPin, LOW); }
+inline void initHaptics() {
+  digitalWrite(hapticPin, LOW);
+  pinMode(hapticPin, OUTPUT);
+  esp_timer_create_args_t timer = {};
+  timer.callback = stopVibration;
+  timer.name = "haptic-off";
+  if (esp_timer_create(&timer, &hapticTimer) != ESP_OK)
+    hapticTimer = nullptr;
+}
+inline void hapticStep(bool quiet) {
+  if (!hapticTimer)
+    return;
+  if (esp_timer_is_active(hapticTimer)) {
+    if (!quiet) {
+      esp_timer_stop(hapticTimer);
+      stopVibration(nullptr);
+    }
+    return;
+  }
+  if (notifications::inbox().take(quiet)) {
+    digitalWrite(hapticPin, HIGH);
+    if (esp_timer_start_once(hapticTimer, 150000) != ESP_OK)
+      stopVibration(nullptr);
+  }
+}
+#endif
 inline void init() {
   pinMode(16, OUTPUT);
   digitalWrite(16, LOW);
   pinMode(TALK, INPUT_PULLUP);
 #ifdef POCKET_B31
+  initHaptics();
+  digitalWrite(12, HIGH); // Active-low recording indicator on the H707.
+  pinMode(12, OUTPUT);
+  device::reports = xQueueCreate(1, sizeof(device::Report));
   pinMode(PLAY, INPUT);
   analogSetPinAttenuation(PLAY, ADC_11db);
 #else

@@ -5,8 +5,12 @@ import math
 from pathlib import Path
 
 import geometry as base
+import gnss
+import haptics
+import loom
 import manifold3d as md
 import numpy as np
+import speaker
 from geometry import C, M, box, cyl, join, pad, rounded_skin, xr
 from kinematics import pose
 from scipy.interpolate import CubicSpline
@@ -82,73 +86,61 @@ def entry(x):
 
 
 def nut_joint(x):
-    # The sideways-loaded hex nut sits in a full bearing wall. A sliding cover
-    # crosses its insertion slot; the rear cheek traps that cover on closure.
-    sign = -np.sign(x)
-    body = pad(x, -56.99, 2.85, 7.4, 4.12, 6.45, 1.0)
+    # Load a DIN 562 M2 square nut from the open inside face. The opposite
+    # shell closes the mouth. The flared entry is up in the front print.
+    cy = NUT_START + 0.60
+    body = pad(x, -56.99, 2.85, 7.8, 4.12, 6.45, 0.95)
     root = pad(x, -55.65, 8.85, 9.7, 7.4, 0.75, 1.6)
-    body += M.batch_hull([pad(x, -56.99, 7.40, 7.4, 4.12, 0.04, 1.0), root])
-    throat = axial(x, -59.6, AXIS, 1.17, 5.6)
-    socket = hex_axial(x, NUT_START - 0.13, AXIS, 4.23, 1.87)
-    socket += box(x + sign * 2.35, NUT_START + 0.805, AXIS, 4.70, 1.87, 4.23)
-
-    def key_outline(clear=0):
-        points = [
-            (2.57, -1.60),
-            (3.36, -1.18),
-            (3.93, -1.18),
-            (3.93, 1.18),
-            (3.36, 1.18),
-            (2.57, 1.60),
+    body += M.batch_hull([pad(x, -56.99, 7.40, 7.8, 4.12, 0.04, 0.95), root])
+    chamber = box(x, cy, 5.37, 4.60, 1.82, 4.63)
+    funnel = M.batch_hull(
+        [
+            box(x, cy, 2.73, 5.60, 2.65, 0.35),
+            box(x, cy, 3.92, 4.60, 1.82, 0.12),
         ]
-        poly = C(
-            [[(x + sign * u, NUT_START + 0.8 + v) for u, v in points]],
-            md.FillRule.EvenOdd,
-        )
-        return poly.offset(clear, circular_segments=24) if clear else poly
-
-    slot = key_outline(0.16).extrude(6.32).translate((0, 0, 2.3))
-    keeper = key_outline().extrude(5.44).translate((0, 0, 3.00))
-    flange = pad(x + sign * 3.22, NUT_START + 0.80, 2.16, 2.46, 3.40, 0.92, 0.35)
-    keeper += flange
-    body -= (
-        slot
-        + socket
-        + throat
-        + pad(x + sign * 3.22, NUT_START + 0.80, 2.65, 2.75, 3.68, 0.43, 0.4)
     )
-    nut = hex_axial(x, NUT_START, AXIS, 4.0, 1.60) - axial(
-        x, NUT_START - 0.2, AXIS, 1.015, 2.0
-    )
+    body -= chamber + funnel + axial(x, -59.6, AXIS, 1.17, 5.6)
     body -= box(x, -62.05, 5.55, 11.0, 6.0, 6.70)
-    return body, nut, keeper
+    nut = box(x, cy, AXIS, 4, 1.20, 4) - axial(x, cy - 0.7, AXIS, 1.015, 1.4)
+    return body, nut
 
 
 def fixture(x):
     collar = box(x, -60.90, AXIS, 7.3, 3.70, 6.75)
     collar += pad(x, -60.95, BACK + 1.92, 7.3, 3.4, AXIS - BACK - 3.70, 0.84)
     collar -= entry(x) + axial(x, -61.1, AXIS, 1.17, 3.0)
-    # Cantilever the keeper stop off the heel wall, above the flexible antenna.
-    centre = x - np.sign(x) * 3.22
+    # A backed ramp closes the nut mouth. No horizontal shelf over the LTE foil.
     stop = M.batch_hull(
         [
-            pad(centre, -61.45, -1.05, 2.8, 1.8, 2.75, 0.55),
-            pad(centre, -57.75, 0.65, 2.8, 1.65, 1.05, 0.55),
+            pad(x, -60.55, -3.50, 5.7, 2.6, 0.8, 0.7),
+            pad(x, -57.48, 2.10, 5.2, 4.2, 0.60, 0.60),
         ]
     )
+    stop += pad(x, NUT_START + 0.60, 2.48, 3.8, 1.40, 0.81, 0.42)
     return collar + stop
 
 
 def new_carrier():
-    carrier = pad(0, 53.35, 6.0, 44.4, 2.9, 1.6, 1.05)
-    carrier += pad(0, 60.46, 7.80, 34.8, 1.55, 0.88, 0.74)
+    # All glass-facing surfaces share one print datum; the open frame can
+    # lie flat in XY and the board seats grow directly out of that face.
+    top = 8.08
+
+    def land(x, y, z, width, length, radius):
+        return pad(x, y, z, width, length, top - z, radius)
+
+    carrier = land(0, 53.35, 6.0, 44.4, 2.9, 1.05)
+    carrier += land(0, 60.75, 6.82, 34.8, 1.46, 0.70)
     for sign in (-1, 1):
-        carrier += pad(sign * 21.57, 44.85, 5.28, 1.70, 18.4, 2.50, 0.72)
-        carrier += pad(sign * 20.05, 40.5, 7.40, 4.35, 9.5, 0.65, 0.7)
-        elbow = pad(sign * 20.55, 53.3, 6.84, 3.2, 2.6, 0.96, 0.78)
-        runner = pad(sign * 16.82, 56.35, 7.28, 1.34, 2.0, 0.90, 0.62)
+        carrier += land(sign * 21.57, 44.85, 5.28, 1.70, 18.4, 0.72)
+        carrier += land(sign * 20.05, 40.5, 7.40, 4.35, 9.5, 0.7)
+        elbow = land(sign * 20.55, 53.3, 6.64, 3.2, 2.6, 0.78)
+        runner = land(sign * 16.51, 56.35, 6.74, 1.94, 2.0, 0.62)
         carrier += M.batch_hull([elbow, runner])
-        carrier += pad(sign * 16.82, 58.93, 7.28, 1.34, 4.65, 1.4, 0.62)
+        carrier += land(sign * 16.51, 58.93, 6.74, 1.94, 4.65, 0.62)
+        # Leave the DESPI footprint open for underside components and the ZIF.
+        carrier += land(sign * 21.66, 31.9, 6.05, 1.88, 23.8, 0.75)
+        carrier += land(sign * 19.95, 21.23, 6.24, 4.65, 1.45, 0.62)
+        carrier += land(sign * 19.85, 24.25, 7.42, 4.25, 5.4, 0.7)
     return carrier
 
 
@@ -180,31 +172,77 @@ def crown_tab(x):
     return section_x(p, x - 3.85, 7.70)
 
 
-def switch_mount(y, length):
-    cradle = box(-26.88, y, 1.07, 1.49, 4.0, 8.05)
-    for s in (-1, 1):
-        cradle += box(-30.40, y + s * 3.68, 0.64, 2.20, 1.05, 5.62)
-    cradle += box(-29.65, y, -2.64, 8.15, 9.45, 2.72)
-    cradle += box(-29.10, y, -1.30, 4.7, 6.35, 1.16)
-    for s in (-1, 1):
-        offset = y + s * (length / 2 - 0.65)
-        # For short caps the end stop must sit above/below the switch body.
-        if length >= 9.4:
-            cradle += box(-30.64, offset, 0.23, 1.8, 1.65, 5.6)
-            cradle += box(-31.70, offset, -2.9, 3.8, 1.65, 1.4)
-        else:
-            cradle += box(-31.02, y + s * 4.32, 0.23, 1.02, 1.02, 5.12)
-            cradle += box(-31.60, y + s * 4.32, -2.50, 2.1, 1.05, 1.80)
-    cradle += M.batch_hull(
+# Empty key cap is lowered through the open rear this far inboard of rest.
+CAP_LOAD_X = 3.30
+
+
+def switch_bank():
+    # A continuous bed keys directly into the floor and sidewall. Four open
+    # saddles and the comb behind them support the stationary switch bodies.
+    bank = pad(-29.35, 3.1, BACK + 1.0, 8.4, 64.8, 15.9, 1.55)
+    for _, y, length in KEYS:
+        # Side clearance for the case and separate lanes for bent solder tags.
+        bank -= box(-31.23, y, 4.9, 7.92, 6.55, 11.35)
+        for side in (-1, 1):
+            bank -= box(-25.65, y + side * 3.26, 4.8, 7.45, 2.25, 11.7)
+        # Keep the cap-loading well open from above. Its floor sits below
+        # the moving flange, and the switch seat is behind the well.
+        bank -= box(-32.68, y, 5.70, 9.76, length + 2.35, 13.95)
+        # A floor-backed saddle locates the stationary case on three faces.
+        # Both side cheeks end before the bent terminals.
+        saddle = pad(-29.02, y, -1.80, 1.95, 10.30, 2.50, 0.38)
+        saddle -= box(-29.02, y, 1.40, 3.0, 6.50, 4.0)
+        bank += saddle
+    return bank
+
+
+def switch_hold_down(y):
+    # The front skirt captures the stationary case. This short gusset prints
+    # from the face-down bezel and leaves the plunger and solder tags free.
+    return M.batch_hull(
         [
-            pad(-30.15, y, BACK + 1.15, 7.3, 11.8, 0.15, 1.3),
-            pad(-29.95, y, -3.22, 7.15, 9.25, 0.25, 1.05),
+            pad(-31.97, y, 6.85, 0.99, 4.45, 1.85, 0.39),
+            pad(-30.26, y, 5.74, 2.30, 4.05, 0.36, 0.50),
         ]
     )
-    return cradle.translate((SHIFT, 0, 0))
 
 
-def assemble():
+def key_stop(y, length):
+    # A broad shoulder on the moving cap meets the metal switch case at
+    # 0.52 mm. The central recess leaves the tactile plunger free to move.
+    shoulder = xr(-31.60, -31.29, y, 2.4, length + 0.82, 5.76, 2.42)
+    relief = box(-31.45, y, 2.4, 1.2, 4.25, 8.0)
+    return shoulder - relief
+
+
+AMP_STAKE = (-4.587, -35.45)
+AMP_TOP = -6.95
+BOARD_PILOT = 1.35
+BOARD_SEAT = 0.38
+
+
+def board_bore(x, y, as_printed):
+    # A chamfer starts the screw. The assembled CAD uses the major-diameter
+    # envelope only along the driven length. The blind pilot continues below.
+    z0 = BOARD_SEAT - 6.2
+    bore = cyl(x, y, z0, BOARD_PILOT / 2, 6.4)
+    bore += M.cylinder(0.42, BOARD_PILOT / 2, 1.00, 72).translate(
+        (x, y, BOARD_SEAT - 0.41)
+    )
+    if not as_printed:
+        bore += cyl(x, y, -4.42, 0.801, 5.0)
+    return bore
+
+
+def amp_stud(as_printed):
+    x, y = AMP_STAKE
+    stem = cyl(x, y, -8.64, 1.075, (AMP_TOP + (1.50 if as_printed else 0)) + 8.64)
+    if not as_printed:
+        stem += M.cylinder(0.69, 1.80, 1.35, 72).translate((x, y, AMP_TOP))
+    return stem
+
+
+def assemble(as_printed=False):
     equipment = base.electronics()
     p = {}
 
@@ -231,17 +269,11 @@ def assemble():
     bore = pad(0, 0, rim_z - 0.1, lower_w + 0.50, lower_h + 0.50, 5.5, 9.90)
     mouth = pad(0, 0, land, face_w + 0.46, face_h + 0.46, 5.5, 10.69)
     rear -= bore.trim_by_plane((0, 0, 1), rim_z) + mouth
-    # Capture the fixed board support datum; the larger radius clips the stock floor roll.
-    support_floor = base.rounded_skin(
-        70, 136, 11.8, BACK, FACE, 3.3
-    ) - base.rounded_skin(66.5, 132.5, 10.05, BACK + 1.65, FACE - 1.65, 2.1)
-    for i, (bx, by) in enumerate(((2.0443, 52.6034), (29.7557, -52.9844)), 1):
-        st = (support_floor + equipment[f"Board support {i}"][0]) ^ cyl(
-            bx, by, BACK + 1.57, 3.22, 13.2
-        )
-        rear += st.translate((-SHIFT, 0, 0))
-        for label in ("Board screw ", "Board nut "):
-            reuse(label + str(i), -SHIFT)
+    for i in base.BOARD_MOUNTS:
+        rear += equipment[f"Board support {i}"][0].translate((-SHIFT, 0, 0))
+        hx, hy = base.BOARD_HOLES[i - 1]
+        rear -= board_bore(hx + 15.90 - SHIFT, hy, as_printed)
+        reuse("Board screw " + str(i), -SHIFT)
     for fx, fy, fw, fh in [
         (-26.22, 0, 1.1, 19),
         (14.55, 0, 1.1, 14),
@@ -251,11 +283,17 @@ def assemble():
         rear += pad(fx + 0.40, fy, BACK + 1.25, fw, fh, 2.2, 0.46)
     reuse("LP803860 battery gauge", 0.40)
     reuse("LILYGO H707", -SHIFT)
-    reuse("MAX98357A", 0.50, 0)
+    amp = equipment["MAX98357A"][0].translate((0.50, 0, 0))
+    for name, (x, y) in loom.AMP_PADS.items():
+        amp -= cyl(x, y, -9, 0.82 if name.startswith("OUT") else 0.52, 3)
+    # Low-profile population of the original mono Adafruit 3006, headerless.
+    amp += pad(-13.477, -41.8, -7.0, 3.0, 3.0, 0.90, 0.2)
+    add("MAX98357A", amp, equipment["MAX98357A"][1])
     for name in (
         "Panel glass",
         "E-paper active",
         "Display flex envelope",
+        "FPC contacts",
         "DESPI-C02 PCB",
         "DESPI low profile parts",
         "DESPI ZIF envelope",
@@ -273,7 +311,10 @@ def assemble():
     )
     add("Display carrier", new_carrier(), "#8e9d99")
     # Move the microphone away from the heel wall and lower it beneath the inactive glass margin.
-    reuse("Adafruit 3421 mic", dy=3.65, dz=-0.63)
+    mic = equipment["Adafruit 3421 mic"][0].translate((0, 3.65, -0.63))
+    for x, y in loom.MIC_PADS.values():
+        mic -= cyl(x, y, 5.9, 0.52, 2.4)
+    add("Adafruit 3421 mic", mic, equipment["Adafruit 3421 mic"][1])
     # Rear-mounted mic keeps the heel free of wires when the display folds open.
     for x in (-5.85, 5.85):
         rear += M.batch_hull(
@@ -282,11 +323,33 @@ def assemble():
                 pad(x, -58.72, 5.30, 3.8, 2.1, 0.60, 0.66),
             ]
         )
+    # Short registration bosses in the two real microphone bores. Adhesive
+    # film on the shoulders provides axial retention and leaves the port clear.
+    for x in (-5.715, 5.715):
+        rear += pad(x, -58.28, 5.30, 4.80, 4.45, 0.60, 1.05)
+        rear += cyl(x, -57.31, 5.82, 1.02, 1.40)
+    rear += M.batch_hull(
+        [
+            pad(-6.25, -58.72, 3.8, 3.4, 2.4, 2.10, 0.7),
+            pad(-6.25, -52.7, 5.08, 3.05, 3.1, 0.82, 0.7),
+        ]
+    )
+    # The component-free mounting ears sit on solid lands. One post forms
+    # a head after loading the amplifier. The other only locates the board.
+    for y in (-48.15, AMP_STAKE[1]):
+        rear += M.batch_hull(
+            [
+                pad(-4.587, max(y, -43.85), BACK + 1.35, 4.2, 3.1, 0.6, 0.9),
+                cyl(-4.587, y, -9.05, 2.1, 0.50),
+            ]
+        )
+    rear += cyl(-4.587, -48.15, -8.64, 1.00, 1.20)
+    rear += amp_stud(as_printed)
+    rear += pad(-15.90, -39.8, BACK + 1.40, 3.8, 7.2, 1.95, 1.1)
     mic_y = -58.622 + 3.65
     front += cyl(0, mic_y, 8.20, 2.55, 1.12)
     front -= cyl(0, mic_y, 8.0, 0.77, 3.4)
-    rail = pad(-28.45, 2.1, -4.13, 5.75, 67.1, 1.52, 1.38)
-    cap_slots = []
+    rear += switch_bank()
     for name, y, length in KEYS:
         rear -= xr(-37, -31.45, y, 2.4, length + 0.58, 5.83, 2.42).translate(
             (SHIFT, 0, 0)
@@ -294,23 +357,15 @@ def assemble():
         rear -= xr(-33.20, -31.4, y, 2.4, length + 2.35, 7.18, 3.0).translate(
             (SHIFT, 0, 0)
         )
-        cradle = switch_mount(y, length)
-        rail += cradle.trim_by_plane((0, 0, 1), -4.13)
-        rear += M.batch_hull(
-            [
-                pad(-29.65, y, BACK + 1.15, 7.3, 11.8, 0.22, 1.3),
-                pad(-29.45, y, -4.43, 6.6, 8.7, 0.22, 1.05),
-            ]
-        )
-        cap = base.rounded_key(y, length).translate((SHIFT, 0, 0))
+        front += switch_hold_down(y)
+        cap = base.rounded_key(y, length).translate((SHIFT, 0, 0)) + key_stop(y, length)
+        # Flat underside and two open reliefs on the hidden flange slide
+        # horizontally over the saddle. The visible finger surface is intact.
+        cap -= box(-31.70, y, -1.43, 4.05, length + 4, 2.20)
+        for side in (-1, 1):
+            cap -= box(-31.70, y + side * 4.24, -0.10, 4.05, 2.66, 2.30)
         if name != "Talk":
             cap += mark(y, name)
-        cap_slots.append(
-            cap.project()
-            .offset(0.13, circular_segments=24)
-            .extrude(24)
-            .translate((0, 0, -12))
-        )
         add(
             name + " key",
             cap,
@@ -319,32 +374,13 @@ def assemble():
             else ("#d4b481" if name == "Select" else "#94adad"),
         )
         add(name + " switch", base.place_switch(y).translate((SHIFT, 0, 0)), "#5f6361")
-    # A single removable cassette carries every switch seat and cap stop.
-    # Pins locate it on broad feet. The inset face captures both upper pads.
-    for y in (-30.0, 35.0):
-        bottom = pad(-29.5, y, -4.13, 6.52, 3.8, 1.60, 0.90)
-        tower = pad(-31.84, y, 5.2, 1.34, 3.5, 1.43, 0.57)
-        rail += M.batch_hull([bottom, tower]) - join(cap_slots).translate((0.57, 0, 0))
-        rear += M.batch_hull(
-            [
-                pad(-30.0, y, BACK + 1.4, 6.5, 5.1, 0.3, 1.0),
-                pad(-29.52, y, -4.45, 6.5, 4.0, 0.32, 0.88),
-            ]
-        )
-        rear += cyl(-28.60, y, -4.40, 1.15, 2.95)
-        rail -= cyl(-28.60, y, -4.40, 1.40, 3.55)
-    rail = rail.trim_by_plane((1, 0, 0), -32.51) - join(cap_slots)
-    add("Switch rail", rail, "#b3c5bf")
-    for name in ("Speaker cup", "Speaker rim foam", "Same Sky speaker"):
-        reuse(name, SHIFT)
+    for name in ("Speaker rim foam", "Same Sky speaker"):
+        reuse(name, speaker.WALL_X + 32.60)
     # The lower-left vent and USB connector are registered to their component datums.
     sy, sz = -43.0, -1.85
     for dy in (-4.2, 0, 4.2):
         rear -= xr(-36 + SHIFT, -32.35 + SHIFT, sy + dy, sz, 1.74, 6.16, 0.85)
-    seat = xr(-33.52, -32.60, sy, sz, 17.4, 13.4, 1.1) - xr(
-        -34, -32, sy, sz, 13.1, 9.1, 0.8
-    )
-    rear += seat.translate((SHIFT, 0, 0))
+    rear += speaker.rear_ledge()
     uy, uz, nose = 2.13, 3.28, 33.29 - SHIFT
     plug = xr(nose - 0.10, 36, uy, uz, 13, 6.7, 2.4)
     rear -= xr(32.5 - SHIFT, 36, uy, uz, 13, 6.7, 2.4)
@@ -386,22 +422,21 @@ def assemble():
     )
     add("LTE lead route", base.cable(path, 0.565), "#575449")
     for x, label in zip(FAST_X, ("L", "R")):
-        lug, nut, keeper = nut_joint(x)
+        lug, nut = nut_joint(x)
         front -= box(x, -61.05, 7.0, 8.05, 4.85, 3.85)
         front += lug
         rear += fixture(x)
         rear -= entry(x) + axial(x, BEARING - 0.05, AXIS, 1.17, 3.0)
         add("M2 nut " + label, nut, "#9b9686")
         add("M2 screw " + label, mm2_screw(x), "#929a9c")
-        add("Nut keeper " + label, keeper, "#b79465")
     # Break the skirt only across the two heel bearing pads and the USB collar.
     front -= box(33.1, uy, 7.20, 2.7, 16.9, 1.46)
 
     front -= box(0, 61.05, 7.68, 36.64, 3.2, 2.45)
     for x in TAB_X:
         # The shoe is rigid; its undercut holds the face when the heel is screwed shut.
-        tab = crown_tab(x).translate((0, 0, -1.78))
-        tab += pad(x, 57.62, 7.34, 7.70, 1.68, 2.08, 0.62)
+        tab = crown_tab(x).translate((0, 0, -2.68))
+        tab += pad(x, 57.62, 6.44, 7.70, 1.68, 2.98, 0.62)
         # Clear the rear bridge under the upper flange, retaining the visible bezel.
         front -= box(x, 60.05, 7.24, 11.38, 6.40, 3.36)
         front += tab
@@ -451,10 +486,14 @@ def assemble():
             )
         )
     rear -= join([M.batch_hull([a, b]) for a, b in itertools.pairwise(inner_rings)])
+    rear += gnss.shell_mount() + haptics.shell_mount()
     # Swept undercuts can leave isolated sub-nozzle specks at Boolean tangencies.
     bodies = sorted(rear.decompose(), key=lambda s: s.volume(), reverse=True)
     assert all(abs(s.volume()) < 0.0001 for s in bodies[1:])
     rear = bodies[0]
     add("Front shell", front, "#8eb6bf")
     add("Rear shell", rear, "#2c5964")
+    p.update(loom.models())
+    p.update(gnss.models())
+    p.update(haptics.models())
     return p, skin, aperture

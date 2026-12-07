@@ -6,9 +6,14 @@
 #include <string.h>
 namespace pocket {
 struct MenuFrame {
+#ifdef POCKET_B31
+  static constexpr unsigned capacity = 7; // Six actions plus Back.
+#else
+  static constexpr unsigned capacity = 6;
+#endif
   char title[16];
-  char rows[6][26];
-  MenuIcon icons[6];
+  char rows[capacity][26];
+  MenuIcon icons[capacity];
   uint8_t count, selected;
 };
 struct Paper {
@@ -96,7 +101,7 @@ struct Paper {
     statusBar(link,signalBars,batteryBars,unread);
     const bool root = strcmp(frame.title,"Menu") == 0;
     if (!root) label(frame.title,38,2,inset);
-    for (unsigned i = 0; i < frame.count && i < 6; ++i) {
+    for (unsigned i = 0; i < frame.count && i < MenuFrame::capacity; ++i) {
       const MenuIcon icon = frame.icons[i];
       const int y = icon == MenuIcon::Back ? layoutHeight-34 : (root ? 46 : 72) + rowStep*i;
       bool selected = frame.selected == i;

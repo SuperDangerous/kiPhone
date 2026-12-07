@@ -11,6 +11,7 @@ from xml.etree import ElementTree as ET
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 import geometry
+import gnss
 import numpy as np
 import trimesh
 from handset import OUT
@@ -30,11 +31,7 @@ PROCESS = {
 }
 # Orient in the CAD frame before translating each piece onto the bed.
 FITTINGS = {
-    "display-carrier": ("x", -90),
-    "switch-rail": None,
-    "speaker-cup": ("y", 90),
-    "keeper-left": ("y", 90),
-    "keeper-right": ("y", -90),
+    "display-carrier": ("x", 180),
     **{f"{n}-key": ("y", 90) for n in ("talk", "up", "select", "down")},
 }
 GAUGES = {
@@ -45,24 +42,16 @@ GAUGES = {
     "display-gauge": None,
     "adapter-gauge": ("x", 180),
     "speaker-gauge": ("y", 90),
+    "vibration-motor-gauge": None,
+    "motor-driver-gauge": None,
+    "gps-patch-gauge": ("x", 90),
 }
 SHELLS = {"front": ("x", 180), "rear": None}
 
 
-def fit_hardware(shank, head, head_height, length, flats, nut_height):
-    cylinder = geometry.M.cylinder
-    cap = cylinder(head_height, head / 2, head / 2, 48)
-    post = cylinder(length - 0.43, shank / 2, shank / 2, 36).translate(
-        (0, 0, head_height - 0.02)
-    )
-    tip = cylinder(0.45, shank / 2, shank / 2 - 0.15, 36).translate(
-        (0, 0, head_height + length - 0.45)
-    )
-    nut = cylinder(nut_height, flats / np.sqrt(3), flats / np.sqrt(3), 6)
-    nut -= cylinder(nut_height + 0.2, shank / 2 + 0.18, shank / 2 + 0.18, 36).translate(
-        (0, 0, -0.1)
-    )
-    return geometry.mesh(cap + post + tip), geometry.mesh(nut)
+def supports_for(name):
+    # The shell roofs bridge short spans. The cap shoulders print on the bed.
+    return "1" if name in GAUGES else "0"
 
 
 def fit_blanks():
@@ -71,14 +60,6 @@ def fit_blanks():
     result["antenna-pattern"] = geometry.mesh(
         geometry.pad(0, 0, 0, 43, 12.1, 0.20, 0.40)
     )
-    for label, dimensions in (
-        ("heel", (1.86, 3.8, 2.0, 6.0, 3.92, 1.56)),
-        ("pcb", (1.46, 3.0, 1.60, 6.0, 3.12, 1.26)),
-    ):
-        pin, nut = fit_hardware(*dimensions)
-        for side in ("a", "b"):
-            result[f"{label}-fit-pin-{side}"] = pin
-            result[f"{label}-nut-blank-{side}"] = nut
     return result
 
 
@@ -94,7 +75,7 @@ def preset(folder, name):
     return values
 
 
-def slice_plate(studio, profiles, tmp):
+def slice_plate(studio, profiles, tmp, title, items, blanks):
     local = []
     for kind, name in (
         ("machine", "Bambu Lab H2D 0.4 nozzle"),
@@ -111,8 +92,6 @@ def slice_plate(studio, profiles, tmp):
         dest = tmp / f"{kind}.json"
         dest.write_text(json.dumps(values))
         local.append(str(dest))
-    blanks = fit_blanks()
-    items = SHELLS | FITTINGS | GAUGES | dict.fromkeys(blanks)
     objects = []
     for name, rotation in items.items():
         mesh = (
@@ -134,9 +113,7 @@ def slice_plate(studio, profiles, tmp):
                 "path": str(path),
                 "filaments": [1],
                 "count": 1,
-                "print_params": {
-                    "enable_support": str(int(name in FITTINGS or name in GAUGES))
-                },
+                "print_params": {"enable_support": supports_for(name)},
             }
         )
     spec = tmp / "assembly.json"
@@ -145,7 +122,7 @@ def slice_plate(studio, profiles, tmp):
             {
                 "plates": [
                     {
-                        "plate_name": "B31 handset kit",
+                        "plate_name": title,
                         "need_arrange": True,
                         "objects": objects,
                     }
@@ -214,7 +191,7 @@ def package_parts(dest):
         notices(archive)
 
 
-def package_editable(source, dest):
+def package_editable(source, dest, title, items):
     """Retain printable geometry, object placement, full stock profiles and previews."""
     with ZipFile(source) as src, ZipFile(dest, "w") as archive:
         assert src.testzip() is None
@@ -226,7 +203,7 @@ def package_editable(source, dest):
         stats = ET.fromstring(src.read("Metadata/slice_info.config")).find("plate")
         fields = {m.get("key"): m.get("value") for m in stats.findall("metadata")}
         objects = stats.findall("object")
-        assert len(objects) == 31 and fields["outside"] == "false"
+        assert len(objects) == len(items) and fields["outside"] == "false"
         assert all(obj.get("skipped") == "false" for obj in objects)
         labels = {obj.get("identify_id") for obj in objects}
         assert labels == {
@@ -235,6 +212,34 @@ def package_editable(source, dest):
                 rb"; start printing object, unique label id: (\d+)", gcode
             )
         }
+        # Inspect actual extrusion roles, including local support overrides.
+        # A shell with support in its switch or nut pockets is a failed plate.
+        object_names = {
+            obj.get("identify_id"): obj.get("name").removesuffix("_1")
+            for obj in objects
+        }
+        roles = {name: set() for name in items}
+        active, feature = None, None
+        for line in gcode.splitlines():
+            if line.startswith(b"; start printing object, unique label id: "):
+                active = object_names[line.split()[-1].decode()]
+            elif line.startswith(b"; stop printing object"):
+                active = None
+            elif line.startswith(b"; FEATURE: "):
+                feature = line.removeprefix(b"; FEATURE: ").strip().decode()
+            elif (
+                active
+                and line.startswith((b"G1 ", b"G2 ", b"G3 "))
+                and b" E" in line
+                and (b" X" in line or b" Y" in line)
+            ):
+                roles[active].add(feature)
+        for name, deposited in roles.items():
+            assert {"Outer wall", "Inner wall"} & deposited, (name, deposited)
+            if supports_for(name) == "0":
+                assert not any(
+                    role and role.startswith("Support") for role in deposited
+                ), (name, deposited)
         config = json.loads(src.read("Metadata/project_settings.config"))
         assert config["printer_model"] == "Bambu Lab H2D" and config[
             "filament_type"
@@ -254,9 +259,9 @@ def package_editable(source, dest):
             enabled = (
                 config["enable_support"] if override is None else override.get("value")
             )
-            assert enabled == str(int(stem in FITTINGS or stem in GAUGES)), stem
+            assert enabled == supports_for(stem), stem
             mapped.add(stem)
-        assert mapped == set(SHELLS) | set(FITTINGS) | set(GAUGES) | set(fit_blanks())
+        assert mapped == set(items)
         for name in sorted(src.namelist()):
             if not (
                 name.startswith("3D/")
@@ -287,7 +292,7 @@ def package_editable(source, dest):
                 )
                 data = data.replace(
                     b'<metadata name="Title"></metadata>',
-                    b'<metadata name="Title">B31 handset kit</metadata>',
+                    f'<metadata name="Title">{title}</metadata>'.encode(),
                 )
             write_entry(archive, name, data)
         notices(archive, prefix="Metadata/", studio=True)
@@ -308,10 +313,35 @@ def main():
     dest = OUT / "downloads"
     dest.mkdir(parents=True, exist_ok=True)
     package_parts(dest / "b31-parts.zip")
-    with tempfile.TemporaryDirectory() as work:
-        native = slice_plate(args.studio.resolve(), args.profiles.resolve(), Path(work))
-        stats = package_editable(native, dest / "b31-kit.3mf")
-    print(json.dumps(stats))
+    blanks = fit_blanks()
+    whole_kit = SHELLS | FITTINGS | GAUGES | dict.fromkeys(blanks)
+    fit_kit = {
+        "front-sample": SHELLS["front"],
+        "rear-sample": SHELLS["rear"],
+        "down-key": FITTINGS["down-key"],
+        "speaker-gauge": GAUGES["speaker-gauge"],
+    }
+    for name in ("front-sample", "rear-sample"):
+        blanks[name] = trimesh.load_mesh(OUT / "fit-test" / (name + ".stl"))
+    gps_kit = {"gnss-cradle": None, "gps-patch-gauge": GAUGES["gps-patch-gauge"]}
+    blanks["gnss-cradle"] = geometry.mesh(gnss.legacy_cradle())
+    for filename, title, items in [
+        ("b31-kit.3mf", "B31 reinforced handset kit", whole_kit),
+        ("b31-enclosure.3mf", "B31 enclosure for real electronics", SHELLS | FITTINGS),
+        ("b31-fit-test.3mf", "B31 speaker, switch and fastener fit test", fit_kit),
+        ("b31-gps.3mf", "B31 GPS cradle and fit gauge", gps_kit),
+    ]:
+        with tempfile.TemporaryDirectory() as work:
+            native = slice_plate(
+                args.studio.resolve(),
+                args.profiles.resolve(),
+                Path(work),
+                title,
+                items,
+                blanks,
+            )
+            stats = package_editable(native, dest / filename, title, items)
+        print(filename, json.dumps(stats))
     print(dest)
 
 

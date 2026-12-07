@@ -257,6 +257,7 @@ function forgetSubmission() {
   writeSession("pocket-submitted", null);
 }
 function show(v) {
+  updateInboxHaptics(v, v.mode === "Ready" && !capture && !v.playing && !player);
   state = v;
   if (upload && v.notes.some((n) => n.id === upload.token)) clearUpload();
   const off = v.mode === "Off";

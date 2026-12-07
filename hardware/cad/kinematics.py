@@ -8,14 +8,13 @@ MOBILE = {
     "Panel glass",
     "E-paper active",
     "Display flex envelope",
+    "FPC contacts",
     "Display carrier",
     "DESPI-C02 PCB",
     "DESPI ZIF envelope",
     "DESPI low profile parts",
     "M2 nut L",
     "M2 nut R",
-    "Nut keeper L",
-    "Nut keeper R",
 }
 
 

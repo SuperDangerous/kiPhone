@@ -1,11 +1,11 @@
-"""Generate the seven English menu prompts for the handset's PCM player."""
+"""Generate the English menu prompts for the handset's PCM player."""
 
 from pathlib import Path
 import subprocess
 import tempfile
 import wave
 
-CUES = ("ask", "mom", "dad", "inbox", "outbox", "back", "more")
+CUES = ("ask", "mom", "dad", "inbox", "outbox", "back", "more", "device", "find-gps", "stop-gps")
 OUTPUT = Path(__file__).resolve().parents[1] / "data" / "cues"
 
 
@@ -16,7 +16,7 @@ def generate():
         for cue in CUES:
             subprocess.run(
                 ["espeak-ng", "-v", "en-us", "-s", "150", "-p", "48",
-                 "-a", "90", "-w", source, cue.capitalize()],
+                 "-a", "90", "-w", source, cue.replace("-gps", " G P S")],
                 check=True,
             )
             pcm = subprocess.check_output(

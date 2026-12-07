@@ -132,6 +132,40 @@ function createPaperPanel(canvas) {
 
 // Home pixels come directly from the board's C++ renderer. Menu pages use the
 // same one-bit font ROM and draw into the same physical panel resolution.
+// A page load establishes the current inbox. Later family arrivals give the
+// same short tap as the handset after transfer and while audio is quiet.
+function createInboxHaptics() {
+  let previous, pending = new Set(), animation, vibratingUntil = 0;
+  return (snapshot, quiet) => {
+    const unread = new Set(snapshot.notes.filter(n => n.dir === "in" &&
+      (n.who === "Mom" || n.who === "Dad") && n.state === "delivered" && !n.heard
+    ).map(n => n.id));
+    if (previous && snapshot.mode !== "Off")
+      for (const id of unread) if (!previous.has(id)) pending.add(id);
+    previous = unread;
+    for (const id of pending) if (!unread.has(id)) pending.delete(id);
+    if (snapshot.mode === "Off") pending.clear();
+    if (!quiet) {
+      if (performance.now() < vibratingUntil) {
+        animation?.cancel();
+        navigator.vibrate?.(0);
+        vibratingUntil = 0;
+      }
+    } else if (pending.size) {
+      pending.clear();
+      vibratingUntil = performance.now() + 150;
+      navigator.vibrate?.(150);
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        const handset = document.querySelector(".views, .workbench");
+        animation = handset?.animate([
+          {translate: "0"}, {translate: "-2px"}, {translate: "2px"}, {translate: "0"}
+        ], {duration: 50, iterations: 3});
+      }
+    }
+  };
+}
+const updateInboxHaptics = createInboxHaptics();
+
 const radio3d = (() => {
   const ink = document.querySelector("#ink");
   const panel = createPaperPanel(ink);
@@ -169,6 +203,7 @@ const radio3d = (() => {
     "More",
     "Retry",
     "Discard",
+    "Device",
   ];
   fetch("menu-icons.bin")
     .then(async (response) => {
@@ -283,7 +318,21 @@ const radio3d = (() => {
     if (line) result.push(line);
     return result;
   }
-  let cueTimer;
+  let cueTimer, gpsTimer;
+  let gpsPhase = "off";
+  function resetGps() {
+    clearTimeout(gpsTimer);
+    gpsPhase = "off";
+  }
+  function toggleGps() {
+    if (gpsPhase === "searching") resetGps();
+    else {
+      gpsPhase = "searching";
+      // A fixed public landmark exercises the display without locating the browser.
+      gpsTimer = setTimeout(() => { gpsPhase = "fixed"; draw(); }, 2300);
+    }
+    draw();
+  }
   function silenceCue() {
     clearTimeout(cueTimer);
     if (window.speechSynthesis?.speaking) window.speechSynthesis.cancel();
@@ -307,6 +356,7 @@ const radio3d = (() => {
   window.addEventListener("blur",silenceCue);
   document.addEventListener("keydown",silenceCue);
   function go(name, focus = 0, step = 0) {
+    if (page === "Device") resetGps();
     page = name;
     entries = [];
     index = focus;
@@ -353,8 +403,10 @@ const radio3d = (() => {
       return choices.concat([
         ["Inbox", () => go("Inbox")],
         ["Outbox", () => go("Outbox")],
+        ["Device", () => go("Device")],
       ]);
     }
+    if (page === "Device") return [[gpsPhase === "searching" ? "Stop GPS" : "Find GPS", toggleGps, "Device", "locate"]];
     if (page === "Inbox" || page === "Outbox") {
       return state.notes
         .filter((n) => n.dir === (page === "Inbox" ? "in" : "out"))
@@ -418,7 +470,7 @@ const radio3d = (() => {
     if (typeof state === "undefined" || !state) return;
     if (!fonts && page) return;
     const on = state.mode !== "Off";
-    if (!on) page = "";
+    if (!on) { resetGps(); page = ""; }
     if (on) panel.power(true);
     document.body.dataset.menu = page ? "open" : "closed";
     document.querySelector("#hintTalk").textContent = page
@@ -523,7 +575,7 @@ const radio3d = (() => {
     );
     const top = page === "Menu" ? 46 : 72;
     const firstRow = top + shownLines.length * 19 + (shownLines.length ? 4 : 0);
-    const slots = Math.min(5, Math.floor((height - 38 - firstRow - 22) / 31) + 1);
+    const slots = Math.min(page === "Menu" ? 6 : 5, Math.floor((height - 38 - firstRow - 22) / 31) + 1);
     if (items.length > slots) {
       const perPage = slots - 1,
         pages = Math.ceil(items.length / perPage);
@@ -551,6 +603,7 @@ const radio3d = (() => {
       index,
       info,
       textPage,
+      gpsPhase,
       listPage,
       Boolean(symbols),
       entries.map((e) => e[0]),
@@ -588,8 +641,16 @@ const radio3d = (() => {
       const style = measure(label, 1) <= room ? 1 : 0;
       write(fit(label, room, style), inset + 24, row - 2, style, active, 24);
     });
+    let readings = [];
+    if (page === "Device") {
+      readings = gpsPhase === "fixed" ? ["3D fix (demo)", "Lat 48.85837", "Lon 2.29448"] :
+        [gpsPhase === "searching" ? "Finding satellites" : "GPS off"];
+      readings.push("No readable SD");
+      readings.forEach((value, i) => write(fit(value, contentWidth - 3, 1), inset + 3, top + (i + 1) * 31, 1));
+    }
     spoken.textContent =
-      (page === "Menu" ? "" : page + ". ") + (entries[index]?.[0] || info);
+      (page === "Menu" ? "" : page + ". ") + (entries[index]?.[0] || info) +
+      (readings.length ? ". " + readings.join(". ") : "");
     panel.submit(frame());
   }
   function drawIcon(name, x, y, inverse = false) {

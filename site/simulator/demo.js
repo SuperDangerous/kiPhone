@@ -23,6 +23,7 @@ const handsetActivity = () => activity;
 window.focusPaper = () => {};
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 function redraw() {
+  updateInboxHaptics(state, state.mode === "Ready" && !capture && !playback && !held.has("talk"));
   const who = state.replyTo || state.target;
   const unread = state.notes.filter(n => n.dir === "in" && !n.heard);
   const variant = state.replyTo ? "reply" : unread.some(n => n.who === who) ? "unheard" : unread.length ? "envelope" : "home";

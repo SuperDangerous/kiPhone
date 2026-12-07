@@ -5,19 +5,18 @@ from pathlib import Path
 
 import numpy as np
 import trimesh
-from handset import KEYS, OUT, assemble, base, box, pad
+from handset import KEYS, OUT, SHIFT, assemble, base, box, pad
 from kinematics import MOBILE, PIVOT, pose
 from PIL import Image
 from screen import screen
 
 FILES = {
-    "Switch rail": "switch-rail",
     "Front shell": "front",
     "Rear shell": "rear",
     "Display carrier": "display-carrier",
-    "Speaker cup": "speaker-cup",
-    "Nut keeper L": "keeper-left",
-    "Nut keeper R": "keeper-right",
+    "Adafruit 1201 vibration motor": "vibration-motor-gauge",
+    "Pololu 2990 driver": "motor-driver-gauge",
+    "Siretta Echo 27 GPS patch": "gps-patch-gauge",
     "LILYGO H707": "h707-gauge",
     "LP803860 battery gauge": "battery-gauge",
     "Adafruit 3421 mic": "microphone-gauge",
@@ -28,8 +27,8 @@ FILES = {
 FILES.update({n + " key": n.lower() + "-key" for n, y, length in KEYS})
 
 
-def save_mesh(name, solid):
-    target = OUT / "parts" / (name + ".stl")
+def save_mesh(name, solid, directory="parts"):
+    target = OUT / directory / (name + ".stl")
     part = base.mesh(solid)
     part.export(target)
     read = trimesh.load_mesh(target)
@@ -98,7 +97,7 @@ def main():
                 parser.error("--screen requires a 480 × 800 portrait image")
             display_frame = frame.convert("RGB")
     (OUT / "parts").mkdir(parents=True, exist_ok=True)
-    p, skin, _ = assemble()
+    p, skin, _ = assemble(as_printed=True)
     for name, file in FILES.items():
         save_mesh(file, p[name][0])
     save_mesh(
@@ -109,12 +108,28 @@ def main():
         ),
     )
     # A full-length left side preserves hinge-to-screw leverage, button pitch,
-    # keeper access and the exact printed mating features of both production shells.
+    # nut access and the exact printed mating features of both production shells.
     crop = (
         box(-30.1, 0, 0, 15.0, 133, 35)
         + box(-22.0, 57.85, 0, 27.2, 15.3, 35)
         + box(-22.0, -57.85, 0, 27.2, 15.3, 35)
     )
+    # Same manufacturing surfaces and assembly datums as the handset.
+    # This heel corner includes one M2 joint, one direct-screw post and the Down key.
+    (OUT / "fit-test").mkdir(exist_ok=True)
+    for shell, xmax in (("Front", -9.75), ("Rear", 5.0)):
+        corner = box((xmax - 36) / 2, -40.05, 0, xmax + 36, 47.90, 36)
+        if shell == "Rear":
+            # Include the full heel wall and its floor out to the remaining
+            # PCB post, so the real thread-forming screw can be tried here.
+            corner += box(18, -55.40, 0, 36, 17.4, 36)
+        sample = p[shell + " shell"][0] ^ corner
+        if shell == "Rear":
+            # The heel post must keep its entire bearing face in the test print.
+            hx, hy = base.BOARD_HOLES[1]
+            bearing = base.C.circle(2.8, 96).translate((hx + 15.90 - SHIFT, hy))
+            assert (sample.slice(0.37) ^ bearing).area() > 17.5
+        save_mesh(shell.lower() + "-sample", sample, "fit-test")
     left_front = p["Front shell"][0] ^ crop
     save_mesh("rail-front", left_front)
     # An opposing full-thickness palm pad preserves real hand span for the
@@ -126,8 +141,6 @@ def main():
     members = [n + k for n, _, _ in KEYS for k in (" key", " switch")] + [
         "M2 screw L",
         "M2 nut L",
-        "Nut keeper L",
-        "Switch rail",
     ]
     trial_parts = {n: p[n] for n in members}
     trial_parts.update(
@@ -141,8 +154,9 @@ def main():
     for (a, (s, _)), (b, (t, _)) in combinations(trial_parts.items(), 2):
         assert (s ^ t).volume() < 0.0001, (a, b)
     export_scene(trial_parts, display_frame, trial=True)
-    export_scene(p, display_frame)
-    export_scene(p, display_frame, opened=True)
+    installed, _, _ = assemble()
+    export_scene(installed, display_frame)
+    export_scene(installed, display_frame, opened=True)
 
 
 if __name__ == "__main__":

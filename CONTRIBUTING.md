@@ -9,6 +9,7 @@ From the repository root:
 ```sh
 python3 tools/check_release.py
 c++ -std=c++14 firmware/switch-test/test/navigation.cpp -o /tmp/radio-navigation && /tmp/radio-navigation
+c++ -std=c++14 firmware/test/gps.cpp -o /tmp/radio-gps && /tmp/radio-gps
 python3 -m unittest discover -s simulator -p "test_*.py"
 ```
 

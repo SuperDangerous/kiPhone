@@ -41,6 +41,10 @@ const server = http.createServer(async (req, res) => {
         }
         return route.continue();
       });
+      await p.addInitScript(() => {
+        window.hapticLog = [];
+        Object.defineProperty(navigator, "vibrate", {value: ms => { window.hapticLog.push(ms); return true; }});
+      });
       await p.goto(url+"/site/simulator/");
       const status=p.locator("#spokenScreen");
       await status.getByText("Ask. Ready",{exact:true}).waitFor();
@@ -52,6 +56,7 @@ const server = http.createServer(async (req, res) => {
       await p.waitForFunction(()=>state.notes.some(n=>n.dir==="in"&&n.who==="Ask"));
       await p.waitForFunction(()=>state.mode==="Ready",{},{timeout:20000});
       assert.equal(await p.locator("#caption").textContent(),"Air scatters blue sunlight across the sky.");
+      assert.deepEqual(await p.evaluate(() => window.hapticLog), []); // An Ask answer stays silent.
       // Activate the physical CAD keys with the pointer.
       await p.locator("#downHit").click(); assert.equal(await status.textContent(),"Mom");
       await p.locator("#selectHit").click(); await status.getByText("Mom. Ready",{exact:true}).waitFor();
@@ -68,6 +73,22 @@ const server = http.createServer(async (req, res) => {
       await p.keyboard.press("ArrowUp"); await p.keyboard.press("t");
       await p.waitForFunction(()=>!state.replyTo&&!radio3d.menu());
       assert.equal(await p.evaluate(()=>state.target),"Mom");
+      assert.deepEqual(await p.evaluate(() => window.hapticLog.filter(ms => ms > 0)), [150]);
+      await p.keyboard.press("ArrowUp"); // From Mom, highlight Ask.
+      await p.keyboard.press("ArrowUp"); // Back.
+      await p.keyboard.press("ArrowUp"); // Device.
+      await status.getByText("Device", {exact:true}).waitFor();
+      await p.keyboard.press("Enter");
+      await status.getByText(/Device.*Find GPS.*GPS off/).waitFor();
+      await p.keyboard.press("Enter");
+      await status.getByText(/Stop GPS.*Finding satellites/).waitFor();
+      await p.keyboard.press("Enter");
+      await status.getByText(/Find GPS.*GPS off/).waitFor();
+      await p.keyboard.press("Enter");
+      await status.getByText(/3D fix.*48.85837.*2.29448/).waitFor();
+      await p.keyboard.press("ArrowDown");
+      await p.keyboard.press("Enter");
+      await p.waitForFunction(()=>!radio3d.menu());
       assert.deepEqual(errors,[]); assert.deepEqual(requests,[]);
       if(process.env.POCKET_TEST_OUTPUT) await p.screenshot({path:path.join(process.env.POCKET_TEST_OUTPUT,"demo-"+viewport.width+".png"),fullPage:true});
       await ctx.close();
