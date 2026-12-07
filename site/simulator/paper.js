@@ -215,6 +215,33 @@ const radio3d = (() => {
       }
     })
     .catch(() => {});
+  let faces;
+  fetch("family-faces.bin")
+    .then(async (response) => {
+      if (!response.ok) return;
+      const data = await response.arrayBuffer();
+      if (data.byteLength === 2 * 32 * 4) {
+        faces = new DataView(data);
+        lastFrame = "";
+        draw();
+      }
+    })
+    .catch(() => {});
+  // The home screen's large pictures: Dad and Mom from the firmware's 32x32
+  // faces at three dots per pixel, Ask from its icon at six.
+  function drawPortrait(name) {
+    const face = ["Dad", "Mom"].indexOf(name);
+    ctx.fillStyle = dark;
+    if (face >= 0 && faces) {
+      for (let y = 0; y < 32; y++) {
+        const bits = faces.getUint32((face * 32 + y) * 4, true);
+        for (let x = 0; x < 32; x++)
+          if (bits & (0x80000000 >>> x)) ctx.fillRect((width - 96) / 2 + 3 * x, 36 + 3 * y, 3, 3);
+      }
+      return true;
+    }
+    return drawIcon(name, (width - 96) / 2, 37, false, 6);
+  }
   fetch("paper-font.bin")
     .then(async (r) => {
       if (!r.ok) throw Error("The kiPhone font is unavailable");
@@ -494,6 +521,7 @@ const radio3d = (() => {
         op.title,
         op.caption,
         Boolean(symbols),
+        Boolean(faces),
         segment,
         state.paper.slice(0, 7200),
         Boolean(fonts),
@@ -501,50 +529,38 @@ const radio3d = (() => {
       if (key === lastFrame) return;
       lastFrame = key;
       background();
-      const lines = wrap(op.title);
-      let y = op.transfer ? 66 : 86;
-      for (const line of lines) {
-        const style =
-          measure(line, 2) <= contentWidth
-            ? 2
-            : measure(line, 1) <= contentWidth
-              ? 1
-              : 0;
-        write(line, inset, y, style);
-        y += 29;
-      }
+      // Same layout as the firmware's B31 screens: a picture, a big word for
+      // what is happening, who it is with, then the keys to press.
+      const center = (value, y, style) => {
+        while (style > 0 && measure(value, style) > contentWidth) style--;
+        const text = fit(value, contentWidth, style);
+        write(text, (width - measure(text, style)) / 2, y, style);
+      };
+      ctx.fillStyle = dark;
       if (op.transfer) {
+        const left = (width - 98) / 2;
         for (let i = 0; i < 10; i++) {
-          const x = inset + i * 10;
           ctx.fillStyle = dark;
-          ctx.fillRect(x, 133, 8, 13);
+          ctx.fillRect(left + i * 10, 60, 8, 24);
           if (i >= segment) {
             ctx.fillStyle = light;
-            ctx.fillRect(x + 1, 134, 6, 11);
+            ctx.fillRect(left + i * 10 + 1, 61, 6, 22);
           }
         }
-        write(value, inset, 156, 1);
-      }
-      y = op.transfer ? 186 : 149;
-      if (op.reply) drawIcon("Back", inset, 58);
-      const captionX = drawIcon(op.portrait, inset, y) ? inset + 20 : inset;
-      for (const line of wrap(op.caption, width - inset - captionX).slice(
-        0,
-        2,
-      )) {
-        write(line, captionX, y, 0, false, 16);
-        y += 18;
-      }
-      if (op.hint) {
-        // Same footer as the firmware: a rule, then one plain instruction.
-        ctx.fillStyle = dark;
-        ctx.fillRect(inset, height - 52, contentWidth, 1);
-        let hy = height - 42;
-        for (const line of wrap(op.hint).slice(0, 2)) {
-          write(line, inset, hy, 0);
-          hy += 18;
-        }
-      }
+        center(value, 96, 1);
+      } else if (op.wave) {
+        [12, 30, 22, 56, 38, 18, 28].forEach((h, i) =>
+          ctx.fillRect((width - 66) / 2 + i * 10, 83 - h / 2, 5, h));
+      } else if (op.portrait) drawPortrait(op.portrait);
+      center(op.title, 139, 2);
+      if (op.caption) center(op.caption, 166, 1);
+      ctx.fillStyle = dark;
+      ctx.fillRect(inset, 189, contentWidth, 1);
+      (op.keys || []).forEach(([key, action], row) => {
+        const y = 200 + 28 * row;
+        const x = key ? inset + keyCap(key, inset, y) + 7 : inset;
+        write(fit(action, width - inset - x, 0), x, y, 0, false, 15);
+      });
       spoken.textContent = [op.title, value, op.caption]
         .filter(Boolean)
         .join(" ");
@@ -665,14 +681,30 @@ const radio3d = (() => {
       (readings.length ? ". " + readings.join(". ") : "");
     panel.submit(frame());
   }
-  function drawIcon(name, x, y, inverse = false) {
+  // A key drawn like the printed key cap, so "Talk" on screen looks like Talk on the case.
+  function keyCap(key, x, y) {
+    const arrows = key === "^";
+    const w = arrows ? 30 : Math.ceil(measure(key, 0)) + 10;
+    ctx.fillStyle = dark;
+    ctx.fillRect(x + 1, y, w - 2, 15);
+    ctx.fillRect(x, y + 1, w, 13);
+    if (arrows) {
+      ctx.fillStyle = light;
+      for (let i = 0; i < 5; i++) {
+        ctx.fillRect(x + 8 - i, y + 4 + i, 1 + 2 * i, 1);
+        ctx.fillRect(x + 22 - i, y + 10 - i, 1 + 2 * i, 1);
+      }
+    } else write(key, x + 5, y, 0, true, 15);
+    return w;
+  }
+  function drawIcon(name, x, y, inverse = false, scale = 1) {
     const mark = iconNames.indexOf(name);
     ctx.fillStyle = inverse ? light : dark;
     if (mark < 0 || !symbols) return false;
     for (let dy = 0; dy < 16; dy++) {
       const bits = symbols.getUint16(mark * 32 + dy * 2, true);
       for (let dx = 0; dx < 16; dx++)
-        if (bits & (0x8000 >>> dx)) ctx.fillRect(x + dx, y + dy, 1, 1);
+        if (bits & (0x8000 >>> dx)) ctx.fillRect(x + dx * scale, y + dy * scale, scale, scale);
     }
     return true;
   }

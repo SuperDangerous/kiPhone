@@ -134,9 +134,9 @@ function handsetActivity() {
     portrait: who,
   });
   if (uploading) return addressed("Sending", "To", upload?.who || state.target);
-  if (upload) return { title: "Not sent yet", caption: "Try again from the menu" };
+  if (upload) return { title: "Not sent yet", caption: "Saved on kiPhone", portrait: upload.who, keys: [["^", "Try again"]] };
   if (state.mode === "Recording")
-    return { ...addressed("Talking", "To", state.captureWho || capture?.who || state.target), hint: "Let go to send" };
+    return { ...addressed("Talking", "To", state.captureWho || capture?.who || state.target), wave: true, keys: [["Talk", "Keep holding"], [null, "Let go to send"]] };
   if (state.playing)
     return {
       ...addressed(
@@ -144,7 +144,8 @@ function handsetActivity() {
         "From",
         state.notes.find((n) => n.id === state.playing)?.who || "family",
       ),
-      hint: "Press Select to stop",
+      wave: true,
+      keys: [["Select", "Stop"]],
     };
   const a = state.activity;
   if (!a) return null;
@@ -153,7 +154,7 @@ function handsetActivity() {
   if (a.stage === "Waiting for LTE")
     return {
       title: "Waiting for signal",
-      caption: a.incoming ? "A message is waiting" : "Saved. Sends with signal",
+      caption: a.incoming ? "A message is coming" : "Sends with signal",
     };
   const arriving = a.incoming;
   if (
@@ -170,7 +171,7 @@ function handsetActivity() {
   }
   if (arriving) return addressed("New message", "From", who);
   if (who === "Ask" && ["Thinking", "Making reply"].includes(a.stage))
-    return { title: "Thinking", caption: "" };
+    return { title: "Thinking", caption: "About your question", portrait: "Ask" };
   return addressed("Sending", "To", who);
 }
 function childPanel(v) {

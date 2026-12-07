@@ -139,6 +139,39 @@ struct Paper {
       while (*value == ' ') ++value;
     }
   }
+  // B31 key hints: a filled key cap named like the physical key, then what it does.
+  // Up and Down share one cap with two arrows, because they work as a pair.
+  static constexpr int hintCap = 15;
+  int keyCap(const char *key, int x, int y) {
+    const bool arrows = key[0] == '^';
+    const int w = arrows ? 30 : (InkType(0).measure(key) + unit - 1) / unit + 10;
+    rect(x+1,y,w-2,hintCap); rect(x,y+1,w,hintCap-2);
+    if (arrows) {
+      for (int i=0; i<5; ++i) {
+        rect(x+8-i,y+4+i,1+2*i,1,false);   // Up
+        rect(x+22-i,y+10-i,1+2*i,1,false); // Down
+      }
+    } else {
+      label(key,y,0,x+5,true,hintCap);
+    }
+    return w;
+  }
+  void hint(int row, const char *key, const char *action) {
+    const int y = 200 + 28*row;
+    if (!key) { label(action,y,0,inset,false,hintCap); return; }
+    const int w = keyCap(key,inset,y);
+    label(action,y,0,inset+w+7,false,hintCap);
+  }
+  void banner(const char *value, int y) {
+    InkType font(0);
+    const int textW = (font.measure(value) + unit - 1) / unit, w = textW + 34, x = (layoutWidth - w) / 2;
+    rect(x+1,y,w-2,17); rect(x,y+1,w,15);
+    // A small envelope ahead of the words.
+    const int ex = x + 8, ey = y + 4;
+    rect(ex,ey,14,1,false); rect(ex,ey+8,14,1,false); rect(ex,ey,1,9,false); rect(ex+13,ey,1,9,false);
+    for (int i=0; i<6; ++i) { rect(ex+1+i,ey+1+i/2,1,1,false); rect(ex+12-i,ey+1+i/2,1,1,false); }
+    label(value,y,0,x+28,true,17);
+  }
   // Home and menu portraits each have their own pixel grid.
   void portrait(unsigned channel) {
     if (channel < 2) {
@@ -148,7 +181,7 @@ struct Paper {
             rect((layoutWidth-32*faceScale)/2+faceScale*x, portraitTop+faceScale*y, faceScale, faceScale);
       return;
     }
-    for (int y = 0; y < 15; ++y)
+    for (int y = 0; y < 16; ++y)
       for (int x = 0; x < 16; ++x)
         if (menuIcons[channel][y] & (0x8000u >> x))
           rect((layoutWidth-32*faceScale)/2 + x*faceScale*2, portraitTop+1 + y*faceScale*2, faceScale*2, faceScale*2);
@@ -173,6 +206,10 @@ struct Paper {
       portrait(static_cast<unsigned>(h.target));
     }
     label(title, titleY, 2);
+    if (unit == 3) {
+      drawB31(h, link, queued, unread, notice, sender, replying);
+      return;
+    }
     if (h.mode == Recording)
       label(h.target == Ask   ? "To Ask"
            : h.target == Dad ? "To Dad"
@@ -201,6 +238,51 @@ struct Paper {
     else if (h.mode == Listening)
       footer(unit == 3 ? "Press Select to stop" : "Press Play to stop");
     else if (channelUnread) label("New message", layoutHeight-61, 1);
+  }
+  // B31: every resting screen names who you are with, what just happened and
+  // which key to press next. Key names match the printing on the keys.
+  void drawB31(const Handset &h, uint8_t link, int queued, int unread,
+               const char *notice, const char *sender, bool replying) {
+    const char *who = h.target == Ask ? "Ask" : targetName(h.target);
+    const bool fromHere = unread && sender && *sender;
+    if (h.mode == Recording) label(h.target == Ask ? "To Ask" : h.target == Dad ? "To Dad" : "To Mom", secondaryY, 1);
+    else if (h.mode == Listening && sender && *sender) label(sender, secondaryY, 1);
+    else if (fromHere) banner(strncmp(sender, "Answer", 6) == 0 ? "New answer" : "New message", secondaryY - 2);
+    else if (replying) {
+      const auto &arrow = menuIcons[static_cast<unsigned>(MenuIcon::Back)];
+      InkType font(0);
+      char line[24];
+      snprintf(line, sizeof line, "Reply to %s", who);
+      const int x = (layoutWidth - 20 - (font.measure(line) + unit - 1) / unit) / 2;
+      for (int row=0; row<16; ++row)
+        for (int col=0; col<16; ++col)
+          if (arrow[row] & (0x8000u>>col)) dot(x+col, secondaryY-1+row);
+      label(line, secondaryY-2, 0, x+20, false, 17);
+    } else if (h.target == Ask && h.mode == Ready) label("Ask a question", secondaryY, 0);
+    else if (unread && h.mode == Ready) label("Message waiting", secondaryY, 0);
+    else if (h.mode == Ready) {
+      char line[24];
+      snprintf(line, sizeof line, "Talk to %s", who);
+      label(line, secondaryY, 0);
+    }
+    rect(inset, ruleY, contentWidth, 1);
+    if (h.mode == Recording) { hint(0, "Talk", "Keep holding"); hint(1, nullptr, "Let go to send"); return; }
+    if (h.mode == Listening) { hint(0, "Select", "Stop"); return; }
+    if (notice && *notice) { footer(notice); return; }
+    int row = 0;
+    if (queued) hint(row++, nullptr, link == 2 ? "Sending soon" : "Waiting for signal");
+    if (fromHere) {
+      hint(row++, "Select", "Listen");
+      if (row < 2) hint(row++, "Talk", h.target == Ask ? "Hold to ask" : "Hold to talk");
+      return;
+    }
+    if (replying) {
+      hint(row++, "Talk", "Hold to reply");
+      if (row < 2) hint(row++, "Select", "Play again");
+      return;
+    }
+    hint(row++, "Talk", h.target == Ask ? "Hold to ask" : "Hold to talk");
+    if (row < 2) hint(row++, "^", unread ? "Find it" : "Pick someone");
   }
 };
 } // namespace pocket
