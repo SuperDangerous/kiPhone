@@ -134,23 +134,26 @@ function handsetActivity() {
     portrait: who,
   });
   if (uploading) return addressed("Sending", "To", upload?.who || state.target);
-  if (upload) return { title: "Draft saved", caption: "Retry in menu" };
+  if (upload) return { title: "Not sent yet", caption: "Try again from the menu" };
   if (state.mode === "Recording")
-    return addressed("Recording", "For", state.captureWho || capture?.who || state.target);
+    return { ...addressed("Talking", "To", state.captureWho || capture?.who || state.target), hint: "Let go to send" };
   if (state.playing)
-    return addressed(
-      "Playing",
-      "From",
-      state.notes.find((n) => n.id === state.playing)?.who || "family",
-    );
+    return {
+      ...addressed(
+        "Playing",
+        "From",
+        state.notes.find((n) => n.id === state.playing)?.who || "family",
+      ),
+      hint: "Press Select to stop",
+    };
   const a = state.activity;
   if (!a) return null;
   const who =
     a.who || state.notes.find((n) => n.id === a.id)?.who || state.target;
   if (a.stage === "Waiting for LTE")
     return {
-      title: a.stage,
-      caption: a.incoming ? "Reply waiting" : "Saved in outbox",
+      title: "Waiting for signal",
+      caption: a.incoming ? "A message is waiting" : "Saved. Sends with signal",
     };
   const arriving = a.incoming;
   if (
@@ -159,13 +162,13 @@ function handsetActivity() {
     a.total > 0
   ) {
     return {
-      ...addressed(a.stage, arriving ? "From" : "To", who),
+      ...addressed(arriving ? "Arriving" : "Sending", arriving ? "From" : "To", who),
       transfer: true,
       done: a.done,
       total: a.total,
     };
   }
-  if (arriving) return addressed("Reply", "From", who);
+  if (arriving) return addressed("New message", "From", who);
   if (who === "Ask" && ["Thinking", "Making reply"].includes(a.stage))
     return { title: "Thinking", caption: "" };
   return addressed("Sending", "To", who);

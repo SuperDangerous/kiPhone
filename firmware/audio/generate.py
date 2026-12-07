@@ -5,7 +5,8 @@ import subprocess
 import tempfile
 import wave
 
-CUES = ("ask", "mom", "dad", "inbox", "outbox", "back", "more", "device", "find-gps", "stop-gps")
+CUES = ("ask", "mom", "dad", "messages", "sent", "back", "more", "tools", "where-am-i", "stop-looking")
+SPOKEN = {"where-am-i": "Where am I?"}
 OUTPUT = Path(__file__).resolve().parents[1] / "data" / "cues"
 
 
@@ -16,7 +17,7 @@ def generate():
         for cue in CUES:
             subprocess.run(
                 ["espeak-ng", "-v", "en-us", "-s", "150", "-p", "48",
-                 "-a", "90", "-w", source, cue.replace("-gps", " G P S")],
+                 "-a", "90", "-w", source, SPOKEN.get(cue, cue.replace("-", " "))],
                 check=True,
             )
             pcm = subprocess.check_output(

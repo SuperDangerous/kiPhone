@@ -79,7 +79,7 @@ function play(note) {
   const op = {note}; playback = op;
   const done = () => { if (op === playback) stopPlayback(true); };
   state.mode = "Playing";
-  activity = {title:"Playing", caption:(note.dir === "in" ? "From " : "To ") + note.who, portrait:note.who};
+  activity = {title:"Playing", caption:(note.dir === "in" ? "From " : "To ") + note.who, portrait:note.who, hint:"Press Select to stop"};
   tell(note.body);
   redraw();
   if (note.audioURL) {
@@ -119,7 +119,7 @@ async function deliver(op, audio) {
     await wait(100);
     if (transfer !== txn) return;
     txn.done = Math.min(bytes, Math.round((performance.now()-start) * bytes / Math.max(1200, bytes / 8)));
-    activity = {title:"Uploading", caption:"To " + who, portrait:who, transfer:true, done:txn.done, total:bytes};
+    activity = {title:"Sending", caption:"To " + who, portrait:who, transfer:true, done:txn.done, total:bytes};
     tell("Sending · " + Math.ceil(txn.done/1024) + " / " + Math.ceil(bytes/1024) + " KiB");
     redraw();
   } while (txn.done < bytes);
@@ -165,7 +165,7 @@ async function startCapture() {
   op.start = performance.now();
   op.timer = setTimeout(() => releaseCapture(false), 30000);
   state.mode = "Recording";
-  activity = {title:"Recording", caption:"For " + who, portrait:who};
+  activity = {title:"Talking", caption:"To " + who, portrait:who, hint:"Let go to send"};
   tell(op.recorder ? "Listening… Let go of Talk to send." : "Sample · “" + (op.question || family[who][0]) + "”");
   redraw();
 }

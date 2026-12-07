@@ -1,5 +1,7 @@
 # Handset simulator and local relay
 
+Try kiPhone without building one. The browser demo runs anywhere with no setup. The full voice bench runs a real relay on your computer, with actual recordings, transcription, spoken answers and grown-up controls for replies, signal and battery.
+
 The public [browser demo](../site/simulator/) runs from a static directory. It shares the 480 × 800 display renderer, native one-bit font and CAD projections with the full simulator. It has scripted answers, in-memory mailboxes and optional microphone capture. Refreshing clears the session. All demo audio stays in the tab.
 
 ## Run the full voice bench
@@ -8,17 +10,17 @@ From the repository root, run `python3 simulator/launch.py`. The launcher starts
 
 | Input | Home | Menu |
 |---|---|---|
-| Hold T, release | Record for the active destination, then send | Cancel back to the saved destination |
-| ↑ / ↓ | Open one choice above or below the active destination | Highlight the previous or next picture |
-| Enter | Play or stop a reply in the current conversation | Choose the highlighted action |
+| Hold T, release | Talk to the person on screen, then send | Go back home |
+| ↑ / ↓ | Open the pictures, one step up or down | Move to the previous or next picture |
+| Enter | Play or stop a message from this person | Pick the highlighted picture |
 
-On the static site, the side keys also accept taps and holds. In the full bench the camera and adult controls accept clicks and the four handset inputs use the keyboard. Every menu includes a Back arrow. From Ask, press ↓, then Enter, to select Mom. Finishing a parent's reply addresses the next recording to its sender. A hold shorter than 280 ms is discarded.
+On the static site, the side keys also accept taps and holds. In the full bench the camera and grown-up controls accept clicks and the four handset inputs use the keyboard. Every menu includes a Back arrow. From Ask, press ↓, then Enter, to select Mom. Finishing a parent's reply addresses the next recording to its sender. A hold shorter than 280 ms is discarded.
 
 ### Audio and questions
 
 Install FFmpeg for voice encoding and decoding. Spoken answers use the system `say` program on macOS or `espeak-ng` on Linux. For transcription, install whisper.cpp's `whisper-cli` on PATH and place `ggml-base.en.bin` in `~/.cache/kiphone/models/`. Set `KIPHONE_MODELS` to use another directory. Check `/api/health` for detected adapters. [whisper.cpp model setup](https://github.com/ggml-org/whisper.cpp#quick-start)
 
-The adult Test bench can supply a typed phrase, inject a parent reply, play delivered audio and simulate signal loss. Direct family messages bypass the question model. In the Ask channel, French municipal population questions use the bundled Insee 2023 reference table. Other questions use a signed-in Codex CLI on PATH. The relay sends the transcript and recent Ask turns to that service. Answers, clarification and explicitly addressed family messages are distinct actions. Original family audio remains playable while captioning is pending.
+The grown-up controls can supply a typed phrase, inject a parent reply, play delivered audio and simulate signal loss. Direct family messages bypass the question model. In the Ask channel, French municipal population questions use the bundled Insee 2023 reference table. Other questions use a signed-in Codex CLI on PATH. The relay sends the transcript and recent Ask turns to that service. Answers, clarification and explicitly addressed family messages are distinct actions. Original family audio remains playable while captioning is pending.
 
 Private recordings, receipts and the database live in the per-user kiPhone application data directory. On macOS this is `~/Library/Application Support/kiPhone`; Linux uses `$XDG_DATA_HOME/kiphone`. Existing installations continue to use their previous data and model directories. Set `KIPHONE_DATA` to override the data location and `KIPHONE_PORT` to change the launcher's port. Local family messages stay in a private test mailbox by default. [Optional TLS family gateway and WhatsApp adapter](gateway.md)
 

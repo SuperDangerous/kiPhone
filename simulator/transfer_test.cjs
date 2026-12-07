@@ -34,6 +34,11 @@ if (!url || !fixture)
     await p.selectOption("#coverage", "lost");
     await p.selectOption("#bandwidth", "64");
     await p.locator("#bandwidth").blur();
+    // A transfer in progress reads "Sending 40% To Dad"; plain "Sending" comes before the first bytes move.
+    const onTransfer = () =>
+      p.waitForFunction(() =>
+        /^Sending \d+%/.test(document.querySelector("#spokenScreen").textContent),
+      );
     const onScreen = (label) =>
       p.waitForFunction(
         (label) =>
@@ -53,15 +58,15 @@ if (!url || !fixture)
       });
     await choose(p, "Dad");
     await p.keyboard.down("t");
-    await onScreen("Recording");
+    await onScreen("Talking");
     assert.equal(await hasSegments(), false);
     assert.equal(
       await p.locator("#spokenScreen").textContent(),
-      "Recording For Dad",
+      "Talking To Dad",
     );
     await p.waitForTimeout(4700);
     await p.keyboard.up("t");
-    await onScreen("Waiting for LTE");
+    await onScreen("Waiting for signal");
     assert.equal(await hasSegments(), false);
     const initial = (await snapshot()).activity;
     assert.equal(initial.done, 0);
@@ -71,7 +76,7 @@ if (!url || !fixture)
     assert.equal(initial.total, bytes);
     assert.ok(bytes > 120000);
     await p.selectOption("#coverage", "good");
-    await onScreen("Uploading");
+    await onTransfer();
     assert.equal(await hasSegments(), true);
     assert.match(await p.locator("#spokenScreen").textContent(), /To Dad$/);
     const a = (await snapshot()).activity,
@@ -98,14 +103,14 @@ if (!url || !fixture)
       await p.locator(".grownups summary").click();
     }
     await p.selectOption("#coverage", "lost");
-    await onScreen("Waiting for LTE");
+    await onScreen("Waiting for signal");
     const pause = (await snapshot()).activity;
     await p.waitForTimeout(1100);
     assert.equal((await snapshot()).activity.done, pause.done);
     assert.ok(pause.done > 0 && pause.done < bytes);
     await p.selectOption("#bandwidth", "1000");
     await p.selectOption("#coverage", "weak");
-    await onScreen("Uploading");
+    await onTransfer();
     const resumed = (await snapshot()).activity;
     assert.equal(resumed.kbps, 64);
     assert.ok(resumed.done >= pause.done);
@@ -128,7 +133,7 @@ if (!url || !fixture)
     await p.fill("#script", "Why does the moon shine?");
     await p.locator("#script").blur();
     await p.keyboard.down("t");
-    await onScreen("Recording For Mom");
+    await onScreen("Talking To Mom");
     await p.waitForTimeout(450);
     await p.keyboard.up("t");
     await p.waitForFunction(async () =>

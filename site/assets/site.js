@@ -1,5 +1,6 @@
 // Small progressive enhancements: header rule on scroll, reveal-on-scroll, active contents link.
 (() => {
+  const here = document.currentScript ? document.currentScript.src : location.href;
   const head = document.querySelector(".site-head");
   const onScroll = () => head && head.classList.toggle("scrolled", scrollY > 8);
   addEventListener("scroll", onScroll, { passive: true });
@@ -12,6 +13,18 @@
     }, { rootMargin: "0px 0px -8% 0px" });
     reveal.forEach(el => io.observe(el));
   } else reveal.forEach(el => el.classList.add("in"));
+
+  // Load the 3D viewer (three.js and a 3.6 MB model) only as the reader approaches it.
+  const viewport = document.getElementById("viewport");
+  if (viewport) {
+    const load = () => import(new URL("viewer.js", here).href);
+    if ("IntersectionObserver" in window) {
+      const near = new IntersectionObserver(entries => {
+        if (entries.some(e => e.isIntersecting)) { near.disconnect(); load(); }
+      }, { rootMargin: "600px 0px" });
+      near.observe(viewport);
+    } else load();
+  }
 
   const links = [...document.querySelectorAll(".contents a[href^='#']")];
   if (!links.length || !("IntersectionObserver" in window)) return;

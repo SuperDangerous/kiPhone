@@ -115,9 +115,9 @@ fs.mkdirSync(out, { recursive: true });
         await page.locator("#spokenScreen").textContent(),
         "Mom",
       );
-      await highlight(page, "Inbox");
+      await highlight(page, "Messages");
       await page.keyboard.press("Enter");
-      assert.match(await page.locator("#spokenScreen").textContent(), /^Inbox/);
+      assert.match(await page.locator("#spokenScreen").textContent(), /^Messages/);
       await highlight(page, "Back");
       await page.keyboard.press("Enter");
       await page.waitForFunction(() => document.body.dataset.menu === "closed");

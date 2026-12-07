@@ -13,7 +13,7 @@
 .rail button span::before { content:""; position:absolute; right:calc(100% + 6px); top:50%; width:clamp(6px,1.1vw,16px); height:1px; background:var(--line-2); }
 .rail button:hover span { color:var(--ink); }
 .rail button.down span { color:var(--signal-ink); }
-.rail button.down { background:rgb(255 143 74 / .16); }
+.rail button.down span { font-weight:600; }
 #talkHit span { color:var(--signal-ink); }
 #talkHit { top:33.929%; height:15.464%; }
 #upHit { top:48.2143%; height:8.1%; }

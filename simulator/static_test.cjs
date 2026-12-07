@@ -53,7 +53,7 @@ const server = http.createServer(async (req, res) => {
       const clipped=await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth);
       assert.equal(clipped,false);
       await p.keyboard.down("t"); await p.waitForTimeout(500);
-      await status.getByText("Recording For Ask",{exact:true}).waitFor();
+      await status.getByText("Talking To Ask",{exact:true}).waitFor();
       await p.keyboard.up("t");
       await p.waitForFunction(()=>state.notes.some(n=>n.dir==="in"&&n.who==="Ask"));
       await p.waitForFunction(()=>state.mode==="Ready",{},{timeout:20000});
@@ -67,7 +67,7 @@ const server = http.createServer(async (req, res) => {
       await p.locator("#talkHit").scrollIntoViewIfNeeded();
       const talk=await p.locator("#talkHit").boundingBox();
       await p.mouse.move(talk.x+talk.width/2,talk.y+talk.height/2);
-      await p.mouse.down(); await status.getByText("Recording For Mom",{exact:true}).waitFor();
+      await p.mouse.down(); await status.getByText("Talking To Mom",{exact:true}).waitFor();
       await p.waitForTimeout(520); await p.mouse.up();
       await p.waitForFunction(()=>state.notes.some(n=>n.dir==="in"&&n.who==="Mom"));
       assert.ok(await p.evaluate(()=>state.notes.some(n=>n.audioURL?.startsWith("blob:"))));
@@ -78,14 +78,14 @@ const server = http.createServer(async (req, res) => {
       assert.deepEqual(await p.evaluate(() => window.hapticLog.filter(ms => ms > 0)), [150]);
       await p.keyboard.press("ArrowUp"); // From Mom, highlight Ask.
       await p.keyboard.press("ArrowUp"); // Back.
-      await p.keyboard.press("ArrowUp"); // Device.
-      await status.getByText("Device", {exact:true}).waitFor();
+      await p.keyboard.press("ArrowUp"); // Tools.
+      await status.getByText("Tools", {exact:true}).waitFor();
       await p.keyboard.press("Enter");
-      await status.getByText(/Device.*Find GPS.*GPS off/).waitFor();
+      await status.getByText(/Tools.*Where am I\?.*GPS off/).waitFor();
       await p.keyboard.press("Enter");
-      await status.getByText(/Stop GPS.*Finding satellites/).waitFor();
+      await status.getByText(/Stop looking.*Finding satellites/).waitFor();
       await p.keyboard.press("Enter");
-      await status.getByText(/Find GPS.*GPS off/).waitFor();
+      await status.getByText(/Where am I\?.*GPS off/).waitFor();
       await p.keyboard.press("Enter");
       await status.getByText(/3D fix.*48.85837.*2.29448/).waitFor();
       await p.keyboard.press("ArrowDown");

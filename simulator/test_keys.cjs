@@ -25,7 +25,7 @@ async function choose(page, label) {
 async function record(page, ms = 500) {
   await page.keyboard.down("t");
   await page.waitForFunction(() =>
-    document.querySelector("#spokenScreen").textContent.startsWith("Recording"),
+    document.querySelector("#spokenScreen").textContent.startsWith("Talking"),
   );
   await page.waitForTimeout(ms);
   await page.keyboard.up("t");

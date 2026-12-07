@@ -2,7 +2,7 @@
 
 The handwritten handset and simulator core use the repository's software license. The two raster font headers in `firmware/include/` were generated from DejaVu Sans Bold. Their typeface retains the Bitstream Vera and applicable Arev notices. The complete font terms are in [LICENSE-DejaVu.txt](../firmware/fonts/LICENSE-DejaVu.txt).
 
-The seven WAVs in `firmware/data/cues/` are synthetic spoken menu words. They are generated from the word list and voice settings in [audio/generate.py](../firmware/audio/generate.py) with the built-in US English eSpeak NG voice. The generator uses FFmpeg to resample the audio. These development tools are installed separately. [eSpeak NG](https://github.com/espeak-ng/espeak-ng) · [FFmpeg](https://ffmpeg.org/)
+The ten WAVs in `firmware/data/cues/` are synthetic spoken menu words. They are generated from the word list and voice settings in [audio/generate.py](../firmware/audio/generate.py) with the built-in US English eSpeak NG voice. The generator uses FFmpeg to resample the audio. These development tools are installed separately. [eSpeak NG](https://github.com/espeak-ng/espeak-ng) · [FFmpeg](https://ffmpeg.org/)
 
 ## ESP32 build dependencies
 
