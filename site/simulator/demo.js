@@ -53,7 +53,7 @@ async function api(action, data = {}) {
   if (action === "target") {
     state.replyTo = "";
     state.target = data.who;
-    tell(state.target === "Ask" ? "Hold Talk to try the sample question." : "Hold Talk to leave a family note.");
+    tell(state.target === "Ask" ? "Hold Talk and ask your question." : "Hold Talk to send a voice note.");
   }
   if (action === "listen") play(state.notes.find(n => n.id === data.id));
   redraw();
@@ -74,7 +74,7 @@ function stopPlayback(finished = false) {
   redraw();
 }
 function play(note) {
-  if (!note) { tell("No replies here yet. Hold Talk to send a note first."); return; }
+  if (!note) { tell("Nothing to play yet. Hold Talk to send a note first."); return; }
   stopPlayback();
   const op = {note}; playback = op;
   const done = () => { if (op === playback) stopPlayback(true); };
@@ -85,8 +85,8 @@ function play(note) {
   if (note.audioURL) {
     op.audio = new Audio(note.audioURL);
     op.audio.onended = done;
-    op.audio.onerror = () => { tell("Could not play this recording."); stopPlayback(); };
-    op.audio.play().catch(() => { if (op === playback) { stopPlayback(); tell("Tap Select to try playback again."); } });
+    op.audio.onerror = () => { tell("That message would not play."); stopPlayback(); };
+    op.audio.play().catch(() => { if (op === playback) { stopPlayback(); tell("Press Select to try again."); } });
     return;
   }
   // Request only a voice installed on this device. Captions work without speech.
@@ -120,19 +120,19 @@ async function deliver(op, audio) {
     if (transfer !== txn) return;
     txn.done = Math.min(bytes, Math.round((performance.now()-start) * bytes / Math.max(1200, bytes / 8)));
     activity = {title:"Uploading", caption:"To " + who, portrait:who, transfer:true, done:txn.done, total:bytes};
-    tell("Simulated upload · " + Math.ceil(txn.done/1024) + " / " + Math.ceil(bytes/1024) + " KiB");
+    tell("Sending · " + Math.ceil(txn.done/1024) + " / " + Math.ceil(bytes/1024) + " KiB");
     redraw();
   } while (txn.done < bytes);
   note("out", who, body, audio ? URL.createObjectURL(audio) : null);
   activity = {title:who === "Ask" ? "Thinking" : "Delivered", caption:who === "Ask" ? "" : "To " + who};
-  tell(who === "Ask" ? body : "Your note reached the demo inbox.");
+  tell(who === "Ask" ? body : "Sent! A reply is on its way.");
   redraw();
   await wait(500);
   if (transfer !== txn) return;
   transfer = null; activity = null;
   const incoming = note("in", who, who === "Ask" ? op.answer : family[who][1]);
   if (who === "Ask" && state.target === "Ask" && !radio3d.menu()) play(incoming);
-  else { tell("A sample reply arrived from " + who + ". Press Select to hear it."); redraw(); }
+  else { tell(who + " replied. Press Select to listen."); redraw(); }
 }
 async function startCapture() {
   if (capture || transfer) return;
@@ -142,7 +142,7 @@ async function startCapture() {
   const op = {who, duration:0, question: who === "Ask" ? pair[0] : null, answer:pair[1]};
   capture = op;
   if (micOption.checked && who !== "Ask") {
-    tell("Allow microphone access, then keep holding Talk.");
+    tell("Allow the microphone, then keep holding Talk.");
     try {
       if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) throw Error();
       const stream = await navigator.mediaDevices.getUserMedia({audio:true});
@@ -157,7 +157,7 @@ async function startCapture() {
       op.recorder.start();
     } catch {
       op.stream?.getTracks().forEach(t => t.stop());
-      if (op === capture) { capture = null; micOption.checked = false; tell("Microphone unavailable. Hold Talk again to use a sample note."); }
+      if (op === capture) { capture = null; micOption.checked = false; tell("No microphone found. Hold Talk again to send a sample note."); }
       return;
     }
   }
@@ -166,7 +166,7 @@ async function startCapture() {
   op.timer = setTimeout(() => releaseCapture(false), 30000);
   state.mode = "Recording";
   activity = {title:"Recording", caption:"For " + who, portrait:who};
-  tell(op.recorder ? "Recording in this tab. Release Talk to send." : "Sample · “" + (op.question || family[who][0]) + "”");
+  tell(op.recorder ? "Listening… Let go of Talk to send." : "Sample · “" + (op.question || family[who][0]) + "”");
   redraw();
 }
 async function releaseCapture(cancel = false) {
@@ -178,17 +178,17 @@ async function releaseCapture(cancel = false) {
   op.stream?.getTracks().forEach(t => t.stop());
   state.mode = "Ready"; activity = null;
   if (cancel || op.duration < 280) {
-    tell(cancel ? "Recording cancelled." : "Hold Talk for a moment, then release to send."); redraw(); return;
+    tell(cancel ? "Cancelled. Nothing was sent." : "Keep holding Talk while you speak, then let go."); redraw(); return;
   }
   const audio = op.audio ? await op.audio : null;
-  if (audio && !audio.size) { tell("Empty recording. Hold Talk to try again."); redraw(); return; }
+  if (audio && !audio.size) { tell("That one was silent. Hold Talk to try again."); redraw(); return; }
   await deliver(op, audio);
 }
 function press(key) {
   if (!state || held.has(key) || held.size) return;
   held.add(key); radio3d.motion(key,true);
   if (key === "talk") {
-    if (radio3d.menu()) { radio3d.open(); tell("Back at your saved destination."); }
+    if (radio3d.menu()) { radio3d.open(); tell("Back home."); }
     else startCapture();
     return;
   }
@@ -261,6 +261,6 @@ question.onchange = () => tell("Sample · “" + questions[question.value][0] + 
     tell("Hold Talk to try “Why is the sky blue?”");
     redraw();
   } catch {
-    tell("Display assets could not load. Reload the page when they are available.");
+    tell("The screen could not load. Try reloading the page.");
   }
 })();

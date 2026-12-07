@@ -53,7 +53,7 @@ async function sendDraft(recovery = false) {
     if (!result.activity) tell(result.notice || "Message saved");
     else tell("");
   } catch {
-    if (upload) tell("Your kiPhone couldn’t confirm the send.");
+    if (upload) tell("The handset couldn’t confirm the send.");
   } finally {
     uploading = false;
     if (state) childPanel(state);
@@ -96,7 +96,7 @@ async function api(action, extra = {}) {
       signal: AbortSignal.timeout(12000),
     });
     const v = await r.json();
-    if (!r.ok) throw Error(v.error || "kiPhone unavailable");
+    if (!r.ok) throw Error(v.error || "Radio unavailable");
     if (n >= seen) {
       seen = n;
       show(v);
@@ -113,7 +113,7 @@ async function poll() {
   try {
     const r = await fetch("/api/state", { signal: AbortSignal.timeout(5000) }),
       v = await r.json();
-    if (!r.ok) throw Error("Unable to reach kiPhone");
+    if (!r.ok) throw Error("Unable to reach the handset");
     if (n >= seen && !actionCount) {
       seen = n;
       show(v);
@@ -265,7 +265,7 @@ function show(v) {
   $("power").textContent = off ? "Wake up" : "Sleep";
   $("power").setAttribute(
     "aria-label",
-    off ? "Wake up kiPhone" : "Put kiPhone to sleep",
+    off ? "Wake up the handset" : "Put the handset to sleep",
   );
   $("power").classList.toggle("off", off);
   $("battery").value = String(v.batteryBars ?? 3);
@@ -448,7 +448,7 @@ async function begin(text = "") {
           ? "The mic is off. Enter a test phrase, then leave the field and hold T."
           : "I couldn’t hear a microphone. Enter a test phrase, then leave the field and hold T.",
       );
-    } else tell("Couldn’t start kiPhone. Hold T to try again.");
+    } else tell("Couldn’t start the handset. Hold T to try again.");
   }
 }
 async function finish(cancel) {
@@ -564,7 +564,7 @@ $("power").onclick = async () => {
   await finish(true);
   if (state)
     await api("power", { on: state.mode === "Off" }).catch(() =>
-      tell("Can’t reach kiPhone yet."),
+      tell("Can’t reach the handset yet."),
     );
 };
 $("bandwidth").onchange = (e) =>

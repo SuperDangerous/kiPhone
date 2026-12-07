@@ -474,14 +474,14 @@ const radio3d = (() => {
     if (on) panel.power(true);
     document.body.dataset.menu = page ? "open" : "closed";
     document.querySelector("#hintTalk").textContent = page
-      ? "Cancel and return home."
-      : "Hold to record. Release to send.";
+      ? "Go back home."
+      : "Hold to talk. Let go to send.";
     document.querySelector("#hintSelect").textContent = page
-      ? "Choose the highlighted item."
-      : "Play or stop a reply.";
+      ? "Pick the highlighted picture."
+      : "Play or stop a message.";
     document.querySelector("#hintNav").textContent = page
-      ? "Previous or next item."
-      : "Browse destinations and messages.";
+      ? "Move up or down the list."
+      : "Find Mom, Dad or Ask.";
     const op = !page && on ? handsetActivity() : null;
     if (op) {
       const segment = op.transfer

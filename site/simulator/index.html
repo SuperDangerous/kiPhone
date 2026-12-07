@@ -3,18 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f5f4ef">
-  <title>Handset simulator · kiPhone</title>
+  <meta name="theme-color" content="#f4f2ea">
+  <meta name="description" content="Press the four keys of kiPhone in your browser. Send a voice note to Mom or Dad, or ask a question.">
+  <title>Simulator · kiPhone</title>
+  <link rel="icon" href="../assets/mark.png">
+  <link rel="preload" href="../assets/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../style.css">
   <link rel="stylesheet" href="simulator.css">
 </head>
 <body>
-  <header class="mast"><a href="../" aria-label="kiPhone home">kiPhone</a><a href="../">← Field guide</a></header>
-  <main>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-head"><div class="wrap bar"><a class="brand" href="../index.html"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>kiPhone<span class="rev">B31.1</span></a><nav class="site-nav" aria-label="Main"><a class="hide-s" href="../index.html#how">How it works</a><a class="hide-s" href="../index.html#model">Inside</a><a href="../build.html">Build</a><a href="./" aria-current="page">Simulator</a><a class="gh" href="https://github.com/SuperDangerous/kiPhone">GitHub ↗</a></nav></div></header>
+  <main id="main" class="wrap sim">
     <div class="workbench" tabindex="-1" aria-label="Front and button-side CAD projections">
       <div class="front"><img src="cad/front.webp" alt="Front of the four-button handset" draggable="false">
         <div class="glass"><canvas id="ink" width="480" height="800" aria-label="480 by 800 electronic paper display"></canvas></div>
       </div>
-      <div class="rail" role="group" aria-label="Handset side controls">
+      <div class="rail" role="group" aria-label="Handset side keys">
         <img src="cad/left.webp" alt="Button side of the handset" draggable="false">
         <button id="talkHit" data-key="talk" aria-label="Hold Talk to record"><span>Talk</span></button>
         <button id="upHit" data-key="up" aria-label="Up"><span>Up</span></button>
@@ -22,24 +27,25 @@
         <button id="downHit" data-key="down" aria-label="Down"><span>Down</span></button>
       </div>
     </div>
-    <section class="guide">
-      <h1>Handset simulator</h1>
-      <p class="intro">Try the four side keys with a sample question or a family voice note. This demo runs entirely in your browser.</p>
-      <div class="reading"><span id="spokenScreen" role="status">Starting display…</span><p id="caption" aria-live="polite"></p></div>
-      <div class="controls">
-        <dl><div><dt><kbd>T</kbd></dt><dd id="hintTalk">Hold to record. Release to send.</dd></div>
-          <div><dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd id="hintNav">Browse destinations and messages.</dd></div>
-          <div><dt><kbd>Enter</kbd></dt><dd id="hintSelect">Play or stop a reply.</dd></div></dl>
-      </div>
+    <section class="side">
+      <span class="eyebrow">Simulator</span>
+      <h1>Try the four keys</h1>
+      <p class="sim-intro">Send Mom a voice note or ask why the sky is blue. Tap the keys on the side of the handset, or use your keyboard.</p>
+      <div class="reading"><span class="label">On screen</span><span id="spokenScreen" role="status">Starting display…</span><p id="caption" aria-live="polite"></p></div>
+      <dl class="keys">
+        <div><dt><kbd class="talk">T</kbd></dt><dd id="hintTalk">Hold to talk. Let go to send.</dd></div>
+        <div><dt><kbd>↑</kbd><kbd>↓</kbd></dt><dd id="hintNav">Find Mom, Dad or Ask.</dd></div>
+        <div><dt><kbd>Enter</kbd></dt><dd id="hintSelect">Play or stop a message.</dd></div>
+      </dl>
       <details class="settings"><summary>Demo settings</summary>
         <label for="question">Sample question</label>
         <select id="question"><option value="sky">Why is the sky blue?</option><option value="moon">Why does the Moon shine?</option><option value="echo">What makes an echo?</option></select>
         <label class="mic"><input id="microphone" type="checkbox"> Use my microphone for family notes</label>
-        <p>Recordings stay in this tab. The family replies and answers are scripted. Refresh to clear the session.</p>
+        <p>Recordings stay in this tab. Replies and answers are scripted for the demo. Refresh to start again.</p>
       </details>
-      <noscript><p>Enable JavaScript to operate the handset.</p></noscript>
+      <noscript><p>Turn on JavaScript to use the handset.</p></noscript>
     </section>
   </main>
-  <script src="cad/layout.js"></script><script src="paper.js"></script><script src="demo.js"></script>
+  <script src="cad/layout.js"></script><script src="paper.js"></script><script src="demo.js"></script><script src="../assets/site.js" defer></script>
 </body>
 </html>

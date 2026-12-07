@@ -3,15 +3,17 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#163f46" />
-    <title>kiPhone</title>
+    <meta name="theme-color" content="#f4f2ea" />
+    <title>Test bench · kiPhone</title>
+    <link rel="icon" href="data:," />
     <link rel="stylesheet" href="/style.css" />
 
   </head>
   <body>
     <header>
       <div class="brand">
-        <span class="brandmark" aria-hidden="true">◖)))</span> kiPhone
+        <span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>kiPhone
+        <span class="tag">Test bench</span>
       </div>
       <span class="connection"
         ><i></i><span id="link">Finding signal…</span></span
@@ -22,7 +24,7 @@
         <div class="scene">
           <canvas id="land" aria-hidden="true"></canvas>
           <div class="viewbar">
-            <button id="framing" aria-pressed="false">See whole kiPhone</button>
+            <button id="framing" aria-pressed="false">See whole handset</button>
           </div>
           <div class="views">
             <figure data-view="front">
@@ -61,19 +63,19 @@
         </div>
       </section>
       <aside class="guide">
-        <h1>Handset keys</h1>
+        <h1>The four keys</h1>
         <dl class="keymap">
           <div>
-            <dt><kbd>T</kbd></dt>
-            <dd id="hintTalk">Hold to record. Release to send.</dd>
+            <dt><kbd class="talk">T</kbd></dt>
+            <dd id="hintTalk">Hold to talk. Let go to send.</dd>
           </div>
           <div>
             <dt><kbd>Enter</kbd></dt>
-            <dd id="hintSelect">Play or stop a reply.</dd>
+            <dd id="hintSelect">Play or stop a message.</dd>
           </div>
           <div>
             <dt><kbd>↑</kbd> <kbd>↓</kbd></dt>
-            <dd id="hintNav">Browse destinations and messages.</dd>
+            <dd id="hintNav">Find Mom, Dad or Ask.</dd>
           </div>
         </dl>
         <p id="status" role="status"></p>
@@ -84,7 +86,7 @@
         </div>
       </aside>
       <details class="grownups">
-        <summary>Test bench</summary>
+        <summary><span>Grown-up controls <small>Replies, network, battery</small></span></summary>
         <div class="settings">
           <div>
         <label>Voice format <select id="codec"><option>Opus</option><option>PCM</option></select></label>
@@ -135,17 +137,17 @@
               <option value="3" selected>Three quarters</option>
               <option value="4">Full</option>
             </select>
-            <label for="script">Microphone test phrase (optional)</label>
+            <label for="script">Typed test phrase (optional)</label>
             <input
               id="script"
               maxlength="450"
-              placeholder="Leave empty to use the microphone"
+              placeholder="Leave empty to use your microphone"
             />
             <button id="power">Sleep</button>
             <p class="foot"></p>
             <p><a id="factSource" hidden rel="noreferrer" target="_blank">Answer source</a></p>
             <p>
-              Family messages keep your voice. Ask can use a local fact card or send the question transcript to Codex.
+              Family messages keep the sender's own voice and never go to the AI. Ask answers from a local fact card, or sends the question's transcript to Codex.
             </p>
           </div>
         </div>

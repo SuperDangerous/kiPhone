@@ -1,4 +1,4 @@
-// Small, deliberately pixel-drawn illustrations for kiPhone.
+// Small, deliberately pixel-drawn illustrations for the radio.
 (() => {
   const land = document.querySelector("#land");
   land.width = 256;
@@ -165,7 +165,7 @@
   function setWhole(value) {
     whole = value;
     framing.setAttribute("aria-pressed", String(value));
-    framing.textContent = whole ? "Enlarge kiPhone" : "See whole kiPhone";
+    framing.textContent = whole ? "Zoom in on screen" : "See whole handset";
     register();
   }
   framing.onclick = () => setWhole(!whole);

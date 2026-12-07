@@ -680,6 +680,9 @@ class Handler(BaseHTTPRequestHandler):
         }
         shared = {"paper.js": "text/javascript", "cad/layout.js": "text/javascript"}
         shared.update({"cad/" + name + ".webp": "image/webp" for name in ("front", "left", "right")})
+        fonts = {"/fonts/instrument-sans.woff2", "/fonts/geist-mono.woff2"}
+        if path in fonts:
+            return self.send(200, (ROOT / "site/assets" / path[1:]).read_bytes(), "font/woff2")
         if path[1:] in shared:
             return self.send(200, (ROOT / "site/simulator" / path[1:]).read_bytes(), shared[path[1:]])
         if path in assets:
