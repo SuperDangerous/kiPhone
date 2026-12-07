@@ -61,7 +61,8 @@ The person holding kiPhone is a child. The person reading the website is usually
 
 ## Imagery
 
-- Product renders and CAD views sit on `--paper-2` or a pale grey-green plate.
+- The hero handset stands directly on the paper, cut out of its studio backdrop with a soft shadow. Rebuild it with `python3 tools/brand/cut-hero.py` after re-rendering `site/assets/handset.webp`.
+- Other product renders and CAD views sit on `--paper-2` or a pale grey-green plate.
 - The component pictures in [site/assets/parts](site/assets/parts/) are rendered from [the assembly](site/assets/handset.glb) with one camera angle and lighting. To rebuild them after a CAD change, run `npm ci` and `npm run parts` in [tools/viewer](tools/viewer/).
 - E-paper frames from [site/simulator/frames](site/simulator/frames/) render with `image-rendering: pixelated` inside a thin shell-colored bezel.
 
