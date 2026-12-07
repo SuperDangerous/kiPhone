@@ -53,7 +53,7 @@ async function sendDraft(recovery = false) {
     if (!result.activity) tell(result.notice || "Message saved");
     else tell("");
   } catch {
-    if (upload) tell("Your kiPhone couldn’t confirm the send.");
+    if (upload) tell("The handset couldn’t confirm the send.");
   } finally {
     uploading = false;
     if (state) childPanel(state);
@@ -96,7 +96,7 @@ async function api(action, extra = {}) {
       signal: AbortSignal.timeout(12000),
     });
     const v = await r.json();
-    if (!r.ok) throw Error(v.error || "kiPhone unavailable");
+    if (!r.ok) throw Error(v.error || "Radio unavailable");
     if (n >= seen) {
       seen = n;
       show(v);
@@ -113,7 +113,7 @@ async function poll() {
   try {
     const r = await fetch("/api/state", { signal: AbortSignal.timeout(5000) }),
       v = await r.json();
-    if (!r.ok) throw Error("Unable to reach kiPhone");
+    if (!r.ok) throw Error("Unable to reach the handset");
     if (n >= seen && !actionCount) {
       seen = n;
       show(v);
@@ -134,23 +134,26 @@ function handsetActivity() {
     portrait: who,
   });
   if (uploading) return addressed("Sending", "To", upload?.who || state.target);
-  if (upload) return { title: "Draft saved", caption: "Retry in menu" };
+  if (upload) return { title: "Not sent yet", caption: "Try again from the menu" };
   if (state.mode === "Recording")
-    return addressed("Recording", "For", state.captureWho || capture?.who || state.target);
+    return { ...addressed("Talking", "To", state.captureWho || capture?.who || state.target), hint: "Let go to send" };
   if (state.playing)
-    return addressed(
-      "Playing",
-      "From",
-      state.notes.find((n) => n.id === state.playing)?.who || "family",
-    );
+    return {
+      ...addressed(
+        "Playing",
+        "From",
+        state.notes.find((n) => n.id === state.playing)?.who || "family",
+      ),
+      hint: "Press Select to stop",
+    };
   const a = state.activity;
   if (!a) return null;
   const who =
     a.who || state.notes.find((n) => n.id === a.id)?.who || state.target;
   if (a.stage === "Waiting for LTE")
     return {
-      title: a.stage,
-      caption: a.incoming ? "Reply waiting" : "Saved in outbox",
+      title: "Waiting for signal",
+      caption: a.incoming ? "A message is waiting" : "Saved. Sends with signal",
     };
   const arriving = a.incoming;
   if (
@@ -159,13 +162,13 @@ function handsetActivity() {
     a.total > 0
   ) {
     return {
-      ...addressed(a.stage, arriving ? "From" : "To", who),
+      ...addressed(arriving ? "Arriving" : "Sending", arriving ? "From" : "To", who),
       transfer: true,
       done: a.done,
       total: a.total,
     };
   }
-  if (arriving) return addressed("Reply", "From", who);
+  if (arriving) return addressed("New message", "From", who);
   if (who === "Ask" && ["Thinking", "Making reply"].includes(a.stage))
     return { title: "Thinking", caption: "" };
   return addressed("Sending", "To", who);
@@ -265,7 +268,7 @@ function show(v) {
   $("power").textContent = off ? "Wake up" : "Sleep";
   $("power").setAttribute(
     "aria-label",
-    off ? "Wake up kiPhone" : "Put kiPhone to sleep",
+    off ? "Wake up the handset" : "Put the handset to sleep",
   );
   $("power").classList.toggle("off", off);
   $("battery").value = String(v.batteryBars ?? 3);
@@ -448,7 +451,7 @@ async function begin(text = "") {
           ? "The mic is off. Enter a test phrase, then leave the field and hold T."
           : "I couldn’t hear a microphone. Enter a test phrase, then leave the field and hold T.",
       );
-    } else tell("Couldn’t start kiPhone. Hold T to try again.");
+    } else tell("Couldn’t start the handset. Hold T to try again.");
   }
 }
 async function finish(cancel) {
@@ -564,7 +567,7 @@ $("power").onclick = async () => {
   await finish(true);
   if (state)
     await api("power", { on: state.mode === "Off" }).catch(() =>
-      tell("Can’t reach kiPhone yet."),
+      tell("Can’t reach the handset yet."),
     );
 };
 $("bandwidth").onchange = (e) =>

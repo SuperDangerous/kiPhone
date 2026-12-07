@@ -161,7 +161,7 @@ struct Paper {
       label("Asleep", 107, 2);
       return;
     }
-    const char *title = h.mode == Recording   ? "Listening"
+    const char *title = h.mode == Recording   ? "Talking"
                         : h.mode == Listening ? "Playing"
                                               : h.target == Ask   ? "Ask"
                                               : targetName(h.target);
@@ -174,9 +174,9 @@ struct Paper {
     }
     label(title, titleY, 2);
     if (h.mode == Recording)
-      label(h.target == Ask   ? "Ask"
-           : h.target == Dad ? "For Dad"
-                             : "For Mom",
+      label(h.target == Ask   ? "To Ask"
+           : h.target == Dad ? "To Dad"
+                             : "To Mom",
            secondaryY, 0);
     else if (h.mode == Listening && sender && *sender)
       label(sender, secondaryY);
@@ -195,12 +195,12 @@ struct Paper {
     if (notice && *notice)
       footer(notice);
     else if (queued)
-      footer(link == 2 ? "In outbox" : "Waiting for LTE");
+      footer(link == 2 ? "Sending soon" : "Waiting for signal");
     else if (h.mode == Recording)
-      footer("Release to send");
+      footer("Let go to send");
     else if (h.mode == Listening)
-      footer(unit == 3 ? "Select to stop" : "Play to stop");
-    else if (channelUnread) label("New reply", layoutHeight-61, 1);
+      footer(unit == 3 ? "Press Select to stop" : "Press Play to stop");
+    else if (channelUnread) label("New message", layoutHeight-61, 1);
   }
 };
 } // namespace pocket

@@ -1,6 +1,21 @@
 # Print and assemble the handset
 
-Print the complete enclosure first. Choose the [seven-part enclosure plate](../site/downloads/b31-enclosure.3mf) for real electronics, or the [22-part full mock-up](../site/downloads/b31-kit.3mf) to include the component gauges. Each layout fits one H2D plate.
+<img src="../site/assets/assembly.webp" width="320" align="right" alt="The kiPhone front opening on its two crown tabs">
+
+This guide takes you from a printed plate to a closed, working handset. Print the [seven-part enclosure plate](../site/downloads/b31-enclosure.3mf) for real electronics, or the [22-part full mock-up](../site/downloads/b31-kit.3mf) to include printed stand-ins for every component. Each layout fits one H2D plate.
+
+- **Time:** about 2 hours of printing and an evening of assembly and wiring.
+- **Tools:** fine soldering iron, flush cutters, 1.5 mm hex key, small Phillips driver, tweezers, multimeter and thin insulating tape.
+- **Parts:** see the [bill of materials](BOM.md).
+
+### Building with kids
+
+Most of this build is safe and satisfying for children with a grown-up nearby. Kids can sort parts, assemble the full mock-up, fit the keys, seat the speaker and close the shell. They can also flash the firmware and test each key. Grown-ups should handle the soldering, the display flex, the amplifier staking and anything involving the battery.
+
+> [!WARNING]
+> Lithium pouch cells can burn if punctured, crushed or shorted. Keep the battery disconnected until section 5, check polarity before connecting it, and never force the shell closed over the pouch.
+
+<br clear="right">
 
 ## 1. Prepare the plate
 

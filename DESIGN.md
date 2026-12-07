@@ -1,0 +1,54 @@
+# Design system
+
+kiPhone should feel like one calm, carefully made object: the handset, the website, the simulator, the test bench and these docs. This page is the reference for anyone changing how any of them look or read.
+
+## Principles
+
+1. **Calm like e-paper.** Warm paper ground, deep ink and generous space. Only product imagery carries depth. Avoid gradients, glows and decorative shadows elsewhere.
+2. **One warm key.** Signal orange is the Talk key. Use it for the single most important action on a screen, for active states and for the Talk key itself, and nowhere else.
+3. **Speak like an instrument.** Measurements, revisions, pins and labels use the monospace voice at a small size. Prose stays in the sans and reads like a person talking.
+4. **The object is the hero.** Product images sit on soft, tinted plates with one corner radius. Show the real e-paper screens rather than describing them.
+5. **Four-key rhythm.** The four-bar mark is the only logo. Its first bar is orange, like the Talk key. Four-column grids echo the four keys.
+
+## Tokens
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `--paper` | `#f4f2ea` | Page background |
+| `--paper-2` | `#ebe8dd` | Alternate sections, footer |
+| `--card` | `#fbfaf6` | Cards, inputs |
+| `--ink` | `#13211e` | Text, primary buttons |
+| `--ink-2` / `--ink-3` | `#3d4c47` / `#5d6a65` | Body copy / labels |
+| `--line` / `--line-2` | `#d8d3c5` / `#c4bfb0` | Rules / control borders |
+| `--forest` | `#12302b` | Dark sections |
+| `--signal` | `#ff8f4a` | Talk key, main action. Text on it is `#24140a`. |
+| `--signal-ink` | `#a8410f` | Orange text and focus rings on paper (AA contrast) |
+
+Radius is 18 px for plates and large cards, 10 px for small cards and fully rounded for buttons and chips. The site tokens live at the top of [site/style.css](site/style.css). The test bench and parent inbox repeat them in [simulator/web](simulator/web/).
+
+## Type
+
+- **Instrument Sans** (variable, OFL) for headings and text. Headings use weight 600, a slightly condensed width (88 to 92%) and tight tracking.
+- **Geist Mono** (variable, OFL) for labels, measurements, key caps and status text.
+
+Both are self-hosted in [site/assets/fonts](site/assets/fonts/) with their licences. The site makes no third-party requests, with one exception: on the published host only, [site/assets/site.js](site/assets/site.js) loads Plausible for cookie-free, aggregate page counts. Local copies, previews and tests never load it. The relay serves the same files to the local test bench.
+
+## Words
+
+The person holding kiPhone is a child. The person reading the website is usually a parent. Write for both.
+
+- Name keys exactly as printed: **Talk**, **Up**, **Select**, **Down**. Name people as the screen does: **Mom**, **Dad**, **Ask**.
+- On anything a child sees, use short sentences that start with a verb. "Hold to talk. Let go to send." Avoid technical words like destination, transport, payload or upload.
+- On the website, lead with what kiPhone does for a family and what it teaches, then the engineering.
+- Be honest about status. Mark anything that isn't built yet as planned.
+- Don't use em dashes or arrow chains in prose. Use full sentences.
+
+## Imagery
+
+- Product renders and CAD views sit on `--paper-2` or a pale grey-green plate.
+- The component pictures in [site/assets/parts](site/assets/parts/) are rendered from [the assembly](site/assets/handset.glb) with one camera angle and lighting. To rebuild them after a CAD change, run `npm ci` and `npm run parts` in [tools/viewer](tools/viewer/).
+- E-paper frames from [site/simulator/frames](site/simulator/frames/) render with `image-rendering: pixelated` inside a thin shell-colored bezel.
+
+## Motion
+
+Elements fade up 18 px once as they enter the viewport. Buttons nudge their arrow on hover. Everything respects `prefers-reduced-motion`.

@@ -83,6 +83,21 @@ For initial provisioning, substitute this file for `littlefs.bin` at `0x610000` 
 
 Up and Down open the chooser and move one item. Select chooses the highlighted picture. The Back arrow or Talk cancels to the saved destination. At home, hold Talk and release to send. Recordings shorter than 280 ms are discarded. The maximum is 30 seconds. Select plays the oldest unheard reply in the visible conversation or replays its last heard reply. Press again to stop. After a parent's reply plays through, the next recording is addressed to that parent. Sending returns to the saved destination.
 
+## What the screen says
+
+Everything on the display is written for a young child: short, plain words that say what to do next. Grown-up diagnostics such as SIM and SD status stay inside the Tools page. Follow the wording rules in [DESIGN.md](../DESIGN.md#words) when adding text.
+
+| Moment | Screen |
+| --- | --- |
+| Holding Talk | **Talking**, To Mom, "Let go to send" |
+| Playing a message | **Playing**, From Mom, "Press Select to stop" |
+| A message arrived | The person's picture with **New message** |
+| No signal yet | "Waiting for signal", then "Sending soon" |
+| Too short a press | "Hold Talk a bit longer" |
+| Storage or audio fault | "Memory full. Ask a grown-up" or "Ask a grown-up for help" |
+| Menu | Ask, Mom, Dad, **Messages** (received), **Sent**, **Tools**, Back |
+| Tools | **Where am I?** finds a GPS fix outdoors. "Try outside" if none is found. |
+
 ## Fonts and menu audio
 
 The committed font ROMs are generated from DejaVu Sans Bold. To regenerate them, install Pillow, then run each command with the directory containing `DejaVuSans-Bold.ttf`:
@@ -92,4 +107,4 @@ python3 fonts/generate.py /path/to/ttf
 python3 fonts/generate.py /path/to/ttf --b31
 ```
 
-Ten short English WAVs provide audible menu labels. They use eSpeak NG's built-in US English formant voice. The checked-in files were generated with eSpeak NG 1.52.0 and FFmpeg 9.0.2. With eSpeak NG and FFmpeg on PATH, run `python3 audio/generate.py` to regenerate the mono, 16 kHz, 16-bit PCM cues. Each cue has the 44-byte WAV header expected by the board player. [Font attribution](fonts/LICENSE-DejaVu.txt)
+Ten short English WAVs provide audible menu labels. They use eSpeak NG's built-in US English formant voice. The original cues were generated with eSpeak NG 1.52.0 and FFmpeg 9.0.2. The messages, sent, tools, where-am-i and stop-looking cues were generated with eSpeak NG 1.51. A handset flashed with an older filesystem stays silent on those menu items until its filesystem is rewritten. With eSpeak NG and FFmpeg on PATH, run `python3 audio/generate.py` to regenerate the mono, 16 kHz, 16-bit PCM cues. Each cue has the 44-byte WAV header expected by the board player. [Font attribution](fonts/LICENSE-DejaVu.txt)

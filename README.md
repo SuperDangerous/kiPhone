@@ -1,49 +1,75 @@
-# kiPhone
+<p align="center"><img src="site/assets/handset.webp" width="520" alt="The kiPhone handset: a blue phone with an e-paper screen showing Mom's portrait and four keys on its side"></p>
 
-An open-source, four-button voice messenger with a 4.26-inch e-paper display, cellular modem and 3D-printable enclosure. Its picture menu keeps family messages and spoken questions in separate conversations. The complete B31 fit kit lets you try the hardware with printed electronics gauges before buying the components.
+<h1 align="center">kiPhone</h1>
 
-[Explore the handset](https://superdangerous.net/projects/kiphone/) · [Build guide and BOM](https://superdangerous.net/projects/kiphone/build.html) · [Try the simulator](https://superdangerous.net/projects/kiphone/simulator/)
+<p align="center"><strong>A first phone with four keys and no apps. Kids talk to the people they love and ask big questions.<br>Families build it together and learn how a phone really works.</strong></p>
 
-![B31 handset with four tactile side keys and a parent portrait on the screen](site/assets/handset.webp)
+<p align="center"><a href="https://superdangerous.net/projects/kiphone/">Website</a> · <a href="https://superdangerous.net/projects/kiphone/simulator/">Try it in your browser</a> · <a href="https://superdangerous.net/projects/kiphone/build.html">Build guide</a> · <a href="https://github.com/SuperDangerous/kiPhone/releases/tag/b31.1">Release B31.1</a></p>
+
+---
+
+kiPhone is two things in equal measure:
+
+- **A useful, minimal first phone.** Voice messages with family, text replies read aloud, and a safe place to ask questions. No browser, no feed, no app store. It only reaches the people you add.
+- **A project you build with your kids.** Every part has a name and a job. Solder the keys, watch a voice turn into numbers, follow a message from the antenna to the network. The shell, firmware, relay and this documentation are all open.
+
+## How a child uses it
+
+The handset has an e-paper screen and four keys on its side. Each person is a picture.
+
+| Key | At home | In the menu |
+| --- | --- | --- |
+| **Up / Down** | Show the pictures: Mom, Dad, Ask and the message boxes | Move through the pictures |
+| **Talk** (orange) | Hold and speak. Let go to send. | Go back home |
+| **Select** | Play or stop a message | Pick the highlighted picture |
+
+When a message arrives, the phone taps once and the screen says **New reply**. After listening, holding Talk answers that person.
+
+**Ask** is a separate conversation for questions. The relay sends the spoken question to an AI with instructions to answer in one or two short sentences suitable for a young child. Those instructions live on the relay you run, so you decide what is appropriate for your child. Messages to family never go to the AI.
 
 ## Start here
 
-| To… | Start with |
+| I want to… | Start with |
 | --- | --- |
-| Build the complete handset | [Seven-part H2D enclosure plate](site/downloads/b31-enclosure.3mf), [bill of materials](hardware/BOM.md) and [assembly instructions](hardware/ASSEMBLY.md) |
-| Print a full-scale mock-up | [Complete plate with fifteen electronics gauges](site/downloads/b31-kit.3mf) or [individual STLs](site/downloads/b31-parts.zip) |
-| Inspect or modify the enclosure | [Parametric CAD and hardware notes](hardware/) and the [64-body assembly](site/assets/handset.glb) |
-| Try kiPhone on a phone or laptop | [Self-contained browser demo](site/simulator/) |
-| Run a local voice relay with real audio | [Simulator and relay](simulator/README.md) |
-| Build for an ESP32-S3 board | [B31 USB and LTE firmware](firmware/README.md) and [switch calibration](firmware/switch-test/README.md) |
+| Try it without building anything | [Browser simulator](site/simulator/), which runs entirely in the page |
+| See what to buy | [Bill of materials](hardware/BOM.md), with a picture of every part |
+| Print a practice phone first | [Full mock-up plate](site/downloads/b31-kit.3mf): the shell plus printed stand-ins for every electronic part |
+| Build a working handset | [Enclosure plate](site/downloads/b31-enclosure.3mf), then the [assembly guide](hardware/ASSEMBLY.md) |
+| Flash the firmware | [B31 USB and LTE firmware](firmware/README.md) and [key calibration](firmware/switch-test/README.md) |
+| Run the relay with real voices | [Simulator and local relay](simulator/README.md) |
+| Change the enclosure | [Parametric CAD](hardware/) and the [64-body assembly](site/assets/handset.glb) |
 
-[Download the B31.1 firmware and print files](https://github.com/SuperDangerous/kiPhone/releases/tag/b31.1).
+## What's inside
 
-## Serve the website
+| Part | B31 reference |
+| --- | --- |
+| Size | 69 × 127 × 22.7 mm, 70.31 mm wide over the keys |
+| Screen | Good Display GDEY0426T82, 4.26″ e-paper, 480 × 800 portrait |
+| Computer and radio | LILYGO T-SIM7670G-S3 H707 V1.1: ESP32-S3, LTE modem and GPS |
+| Keys | Talk, Up, Select and Down on four Omron B3F-1000 switches |
+| Sound | I²S microphone, amplifier and a 15 × 11 mm speaker |
+| Extras | GPS patch antenna in the crown, coin motor for the arrival tap |
+| Shell | Seven parts on one plate, 1 h 46 min and 45.2 g PLA. Two tabs and two M2 screws close it. |
 
-From a checkout, run:
+## Project status
+
+| Works today | Planned |
+| --- | --- |
+| Voice notes to and from Mom and Dad | Friends as contacts |
+| Parent text replies, read aloud on the handset | Text shown on the screen |
+| Ask, with answers for a young child | Location attached to a message |
+| GPS fix on demand from the Device menu | A hosted relay for families who don't run their own |
+
+The CAD assembly passes 2,016 pairwise interference checks and 273 sampled opening poses, and the firmware and voice flows have software tests. A populated handset still needs to confirm panel orientation, switch voltages under LTE load, battery fit, acoustics and end-to-end carrier delivery. If you build one, please share what you find.
+
+## Serve the website locally
 
 ```sh
 python3 -m http.server 8000 --bind 127.0.0.1 --directory site
 ```
 
-Open [localhost:8000](http://127.0.0.1:8000/). The website, orbitable model, display assets, print downloads and demonstration run from the files in `site/`. Copy that directory to any static host, including one that serves a subdirectory. Node is only needed when changing the bundled 3D viewer.
-
-## Project status
-
-| B31 reference | Value |
-| --- | --- |
-| Shell / maximum width over keys | 69 × 127 × 22.7 mm / 70.31 mm |
-| E-paper | Good Display GDEY0426T82, 480 × 800 in portrait |
-| Board | LILYGO T-SIM7670G-S3 H707 V1.1 |
-| Controls | Talk, Up, Select and Down on four Omron B3F-1000 switches |
-| Printable fit kit | 22 objects on one H2D plate, 3 h 20 min and 81.6 g PLA in the reference slice |
-| Closure | Two upper tabs, locating lip, two bottom M2 × 6 screws with drop-in DIN 562 square nuts |
-
-The rear shell locates the Siretta Echo 27 GPS patch in the crown and a 10 mm notification motor beside the battery. The [two-piece GPS retrofit](site/downloads/b31-gps.3mf) is for earlier rear shells with a bare crown.
-
-CAD checks cover 2,016 part pairs and 273 sampled opening poses. Firmware builds and local voice flows have software tests. Real panel orientation, measured switch voltages under LTE load, battery fit, acoustics and end-to-end carrier delivery need a populated prototype. A live messaging provider needs explicit provisioning.
+Open [localhost:8000](http://127.0.0.1:8000/). Everything in `site/` is static, so you can copy it to any host, including a subdirectory. Node is only needed to rebuild the 3D viewer or re-render the parts pictures. The visual system for the site, simulator and docs is described in [DESIGN.md](DESIGN.md).
 
 ## Contributing and licences
 
-Use the [contribution guide](CONTRIBUTING.md) to reproduce a change. Original software and general documentation are available under [MIT](LICENSE). The original mechanical designs, manufacturing instructions and their exports are available under [CERN-OHL-P-2.0](licenses/CERN-OHL-P-2.0.txt). See [third-party notices and scope](NOTICE.md) for fonts, datasets, the PCB reference, the viewer and firmware dependencies.
+Read the [contribution guide](CONTRIBUTING.md) to reproduce a change. Original software and general documentation use [MIT](LICENSE). Original mechanical designs, manufacturing instructions and their exports use [CERN-OHL-P-2.0](licenses/CERN-OHL-P-2.0.txt). See [third-party notices](NOTICE.md) for fonts, datasets, the PCB reference, the viewer and firmware dependencies.

@@ -70,7 +70,7 @@ async function stop() {
   await choose(p, "Mom");
   await p.keyboard.down("t");
   await p.waitForFunction(() =>
-    document.querySelector("#spokenScreen").textContent.includes("Recording"),
+    document.querySelector("#spokenScreen").textContent.includes("Talking"),
   );
   await delay(700);
   let failure = "before";
@@ -82,7 +82,7 @@ async function stop() {
   });
   await p.keyboard.up("t");
   await p.waitForFunction(() =>
-    document.querySelector("#spokenScreen").textContent.includes("Draft saved"),
+    document.querySelector("#spokenScreen").textContent.includes("Not sent yet"),
   );
   const draft = await p.evaluate(() =>
     JSON.parse(sessionStorage.getItem("pocket-upload")),
@@ -93,10 +93,10 @@ async function stop() {
   await start();
   await p.reload();
   await p.waitForFunction(() =>
-    document.querySelector("#spokenScreen").textContent.includes("Draft saved"),
+    document.querySelector("#spokenScreen").textContent.includes("Not sent yet"),
   );
   failure = "after";
-  await choose(p, "Retry draft");
+  await choose(p, "Try sending again");
   await p.waitForFunction(() => !sessionStorage.getItem("pocket-upload"));
   const snapshot = await (await fetch(url + "/api/state")).json();
   assert.deepEqual(

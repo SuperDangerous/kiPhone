@@ -371,6 +371,8 @@ const radio3d = (() => {
     if (state.replyTo) await api("back-home");
     go("");
   }
+  // Internal page keys stay stable; children see friendlier names.
+  const pageTitle = (key) => ({ Inbox: "Messages", Outbox: "Sent", Device: "Tools", Message: "Message" })[key] || key;
   function options() {
     if (page === "Menu") {
       const choices = ["Ask", "Mom", "Dad"].map((who) => [
@@ -384,7 +386,7 @@ const radio3d = (() => {
       if (upload && !uploading)
         choices.unshift(
           [
-            "Retry draft",
+            "Try sending again",
             async () => {
               go("");
               await sendDraft(true);
@@ -392,7 +394,7 @@ const radio3d = (() => {
             "Retry",
           ],
           [
-            "Drop draft",
+            "Delete recording",
             () => {
               discardDraft();
               go("");
@@ -401,12 +403,12 @@ const radio3d = (() => {
           ],
         );
       return choices.concat([
-        ["Inbox", () => go("Inbox")],
-        ["Outbox", () => go("Outbox")],
-        ["Device", () => go("Device")],
+        ["Messages", () => go("Inbox"), "Inbox"],
+        ["Sent", () => go("Outbox"), "Outbox"],
+        ["Tools", () => go("Device"), "Device"],
       ]);
     }
-    if (page === "Device") return [[gpsPhase === "searching" ? "Stop GPS" : "Find GPS", toggleGps, "Device", "locate"]];
+    if (page === "Device") return [[gpsPhase === "searching" ? "Stop looking" : "Where am I?", toggleGps, "Device", "locate"]];
     if (page === "Inbox" || page === "Outbox") {
       return state.notes
         .filter((n) => n.dir === (page === "Inbox" ? "in" : "out"))
@@ -450,20 +452,20 @@ const radio3d = (() => {
       const note = state.notes.find((n) => n.id === detail.id) || detail;
       const receipt =
         note.state === "failed"
-          ? "Needs retry."
+          ? "Didn't send. Try again."
           : note.dir === "out"
             ? note.state === "delivered"
               ? note.providerAccepted
-                ? "Submitted."
-                : "Delivered locally."
-              : "In outbox."
+                ? "Sent."
+                : "Delivered."
+              : "Sending soon."
             : note.state === "delivered"
               ? "Received."
-              : "Waiting for LTE.";
+              : "Waiting for signal.";
       return receipt + " " + (note.body || "Voice message");
     }
-    if (page === "Inbox" && count === 0) return "No replies";
-    if (page === "Outbox" && count === 0) return "No messages";
+    if (page === "Inbox" && count === 0) return "No messages yet";
+    if (page === "Outbox" && count === 0) return "Nothing sent yet";
     return "";
   }
   function draw() {
@@ -474,14 +476,14 @@ const radio3d = (() => {
     if (on) panel.power(true);
     document.body.dataset.menu = page ? "open" : "closed";
     document.querySelector("#hintTalk").textContent = page
-      ? "Cancel and return home."
-      : "Hold to record. Release to send.";
+      ? "Go back home."
+      : "Hold to talk. Let go to send.";
     document.querySelector("#hintSelect").textContent = page
-      ? "Choose the highlighted item."
-      : "Play or stop a reply.";
+      ? "Pick the highlighted picture."
+      : "Play or stop a message.";
     document.querySelector("#hintNav").textContent = page
-      ? "Previous or next item."
-      : "Browse destinations and messages.";
+      ? "Move up or down the list."
+      : "Find Mom, Dad or Ask.";
     const op = !page && on ? handsetActivity() : null;
     if (op) {
       const segment = op.transfer
@@ -533,6 +535,16 @@ const radio3d = (() => {
         write(line, captionX, y, 0, false, 16);
         y += 18;
       }
+      if (op.hint) {
+        // Same footer as the firmware: a rule, then one plain instruction.
+        ctx.fillStyle = dark;
+        ctx.fillRect(inset, height - 52, contentWidth, 1);
+        let hy = height - 42;
+        for (const line of wrap(op.hint).slice(0, 2)) {
+          write(line, inset, hy, 0);
+          hy += 18;
+        }
+      }
       spoken.textContent = [op.title, value, op.caption]
         .filter(Boolean)
         .join(" ");
@@ -548,7 +560,7 @@ const radio3d = (() => {
         ? (state.replyTo ? "Reply to " + state.replyTo : state.target) +
           ". " +
           state.mode
-        : "kiPhone asleep";
+        : "Asleep";
       if (on) panel.submit(frame());
       else panel.power(false, frame());
       return;
@@ -614,9 +626,9 @@ const radio3d = (() => {
     signature = sig;
     background();
     const titleStyle =
-      [2, 1, 0].find((style) => measure(page, style) <= contentWidth) ?? 0;
+      [2, 1, 0].find((style) => measure(pageTitle(page), style) <= contentWidth) ?? 0;
     if (page !== "Menu")
-      write(fit(page, contentWidth, titleStyle), inset, 38, titleStyle);
+      write(fit(pageTitle(page), contentWidth, titleStyle), inset, 38, titleStyle);
     let y = top;
     for (const line of shownLines) {
       write(line, inset, y);
@@ -649,7 +661,7 @@ const radio3d = (() => {
       readings.forEach((value, i) => write(fit(value, contentWidth - 3, 1), inset + 3, top + (i + 1) * 31, 1));
     }
     spoken.textContent =
-      (page === "Menu" ? "" : page + ". ") + (entries[index]?.[0] || info) +
+      (page === "Menu" ? "" : pageTitle(page) + ". ") + (entries[index]?.[0] || info) +
       (readings.length ? ". " + readings.join(". ") : "");
     panel.submit(frame());
   }

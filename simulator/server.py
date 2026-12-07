@@ -388,9 +388,9 @@ def act(p):
         if keep:
             newnote(token, "out", ticket["who"], "queued", text, wav)
             save("reply_to", "")
-            status("Saved in outbox" if link() != "LTE connected" else "Sending")
+            status("Saved. Sends with signal" if link() != "LTE connected" else "Sending")
         else:
-            status("Hold a little longer")
+            status("Hold Talk a bit longer")
         db.execute("delete from recording_tickets where token=?", (token,))
     elif a == "play-cancel":
         event(9)
@@ -413,7 +413,7 @@ def act(p):
         elif result == 5:
             playing = None
         elif not note and result != 6 and core.radio_mode() == 1:
-            status("No replies here" if channel else "Inbox empty")
+            status("No messages yet" if channel else "No messages yet")
     elif a in ("ended", "stop-playback", "play-error"):
         if playing and playing == p.get("id"):
             if a == "ended":
@@ -662,7 +662,7 @@ class Handler(BaseHTTPRequestHandler):
                 if capture and time.monotonic() - capture[2] > 37:
                     event(7)
                     capture = None
-                    status("Recording expired")
+                    status("That took too long. Try again")
                 snapshot = public()
             return self.jsonout(snapshot)
         if path.startswith("/audio/"):
@@ -680,6 +680,9 @@ class Handler(BaseHTTPRequestHandler):
         }
         shared = {"paper.js": "text/javascript", "cad/layout.js": "text/javascript"}
         shared.update({"cad/" + name + ".webp": "image/webp" for name in ("front", "left", "right")})
+        fonts = {"/fonts/instrument-sans.woff2", "/fonts/geist-mono.woff2"}
+        if path in fonts:
+            return self.send(200, (ROOT / "site/assets" / path[1:]).read_bytes(), "font/woff2")
         if path[1:] in shared:
             return self.send(200, (ROOT / "site/simulator" / path[1:]).read_bytes(), shared[path[1:]])
         if path in assets:

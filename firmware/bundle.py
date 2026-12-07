@@ -45,7 +45,7 @@ files = [
 # Accept exactly the public audio assets even if a workstation has private additions.
 expected = {Path("version.txt")}
 expected.update(Path("cues") / (name + ".wav") for name in
-                ("ask", "mom", "dad", "inbox", "outbox", "back", "more", "device", "find-gps", "stop-gps"))
+                ("ask", "mom", "dad", "messages", "sent", "back", "more", "tools", "where-am-i", "stop-looking"))
 with tempfile.TemporaryDirectory() as readback:
     subprocess.run(
         [

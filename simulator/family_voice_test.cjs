@@ -27,8 +27,8 @@ if (!url || !fixture) throw Error("Set the isolated relay URL and microphone fix
    await page.waitForTimeout(1300);await page.click("#parentMic");await page.waitForFunction(()=>state.unread>0);
    await step(page,"Enter");
    assert.equal((await state()).unread,1,"Dad home leaves Mom's reply unheard");
-   await openMenu(page);await highlight(page,"Inbox");await step(page,"Enter");
-   await page.waitForFunction(()=>document.querySelector("#spokenScreen").textContent.startsWith("Inbox. Mom"));
+   await openMenu(page);await highlight(page,"Messages");await step(page,"Enter");
+   await page.waitForFunction(()=>document.querySelector("#spokenScreen").textContent.startsWith("Messages. Mom"));
    await step(page,"Enter");await highlight(page,"Listen");await step(page,"Enter");
    await page.waitForFunction(()=>state.replyTo==="Mom"&&state.mode==="Ready");
   };
@@ -37,7 +37,7 @@ if (!url || !fixture) throw Error("Set the isolated relay URL and microphone fix
   await page.waitForFunction(()=>!state.replyTo);
   assert.equal((await state()).target,"Dad");
   await reply();await page.keyboard.down("t");
-  await page.waitForFunction(()=>document.querySelector("#spokenScreen").textContent==="Recording For Mom");
+  await page.waitForFunction(()=>document.querySelector("#spokenScreen").textContent==="Talking To Mom");
   await page.waitForTimeout(500);await page.keyboard.up("t");
   await page.waitForFunction(()=>state.notes.filter(n=>n.who==="Mom"&&n.dir==="out"&&n.state==="delivered").length===2);
   const final=await state();

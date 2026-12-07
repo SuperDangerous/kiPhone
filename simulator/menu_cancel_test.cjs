@@ -95,25 +95,25 @@ if (!url) throw Error("Use an isolated relay.");
     await highlight(p, "Dad");
     await cancel();
     await openMenu(p);
-    await select("Inbox");
+    await select("Messages");
     await select("More");
     assert.match(await label(), /Recording 4/);
     await cancel();
     await openMenu(p);
-    await select("Inbox");
+    await select("Messages");
     await p.keyboard.press("Enter");
     await select("More text");
     await cancel();
     await openMenu(p);
-    await select("Outbox");
+    await select("Sent");
     await p.keyboard.press("Enter");
     await highlight(p, "Retry");
     await cancel();
     notes.splice(0, notes.length);
     await p.waitForFunction(() => state.notes.length === 0);
     await openMenu(p);
-    await select("Inbox");
-    assert.equal(await label(), "Inbox. Back");
+    await select("Messages");
+    assert.equal(await label(), "Messages. Back");
     notes.unshift({
       id: "new",
       dir: "in",
@@ -123,7 +123,7 @@ if (!url) throw Error("Use an isolated relay.");
       body: "New arrival",
     });
     await p.waitForFunction(() => state.notes.length === 1);
-    assert.equal(await label(), "Inbox. Back");
+    assert.equal(await label(), "Messages. Back");
     await cancel();
     await p.evaluate(() =>
       sessionStorage.setItem(
@@ -135,10 +135,10 @@ if (!url) throw Error("Use an isolated relay.");
     await p.waitForFunction(() =>
       document
         .querySelector("#spokenScreen")
-        .textContent.startsWith("Draft saved"),
+        .textContent.startsWith("Not sent yet"),
     );
     await openMenu(p);
-    await highlight(p, "Drop draft");
+    await highlight(p, "Delete recording");
     await highlight(p, "Back");
     await p.keyboard.press("Enter");
     assert.equal(await p.locator("body").getAttribute("data-menu"), "closed");

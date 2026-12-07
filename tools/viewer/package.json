@@ -2,7 +2,8 @@
   "name": "handset-cad-viewer",
   "private": true,
   "scripts": {
-    "build": "esbuild viewer.js --bundle --minify --format=esm --legal-comments=inline --outfile=../../site/assets/viewer.js"
+    "build": "esbuild viewer.js --bundle --minify --format=esm --legal-comments=inline --outfile=../../site/assets/viewer.js",
+    "parts": "node render-parts.cjs"
   },
   "devDependencies": {
     "esbuild": "0.25.12",

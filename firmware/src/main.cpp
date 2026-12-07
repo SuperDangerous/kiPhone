@@ -103,7 +103,7 @@ void recordStart() {
   if (!board::audioOK || !fsOK ||
       LittleFS.totalBytes() - LittleFS.usedBytes() < 1000000) {
     radio.mode = Ready;
-    feedback("Check audio or storage");
+    feedback("Ask a grown-up for help");
     return;
   }
   char path[30];
@@ -144,11 +144,11 @@ void recordEnd(bool keep) {
   recording.flush();
   recording.close();
   if (ok && LittleFS.rename("/record.tmp", captureName)) {
-    replyTarget=-1; feedback("Saved in outbox");
+    replyTarget=-1; feedback("Saved. Sends with signal");
   }
   else {
     LittleFS.remove("/record.tmp");
-    feedback(keep ? "Could not save" : "Hold a little longer");
+    feedback(keep ? "Could not save. Try again" : "Hold Talk a bit longer");
   }
   scan();
 }
@@ -193,7 +193,7 @@ void audioStep() {
     } else if (recording.write((uint8_t *)pcm, frames * 2) != size_t(frames * 2)) {
       radio.mode = Ready;
       recordEnd(false);
-      feedback("Storage full");
+      feedback("Memory full. Ask a grown-up");
     } else
       bytesWritten += frames * 2;
   }
@@ -381,13 +381,13 @@ Page page = Page::Home;
 size_t choice = 0;
 size_t firstFile = 0;
 std::vector<String> menuFiles;
-const char *pages[] = {"Home","Menu","Inbox","Outbox","Device"};
+const char *pages[] = {"Home","Menu","Messages","Sent","Tools"};
 #ifdef KIPHONE_B31
 const Target destinations[] = {Ask, Mom, Dad};
-const char *menuItems[] = {"Ask","Mom","Dad","Inbox","Outbox"};
+const char *menuItems[] = {"Ask","Mom","Dad","Messages","Sent"};
 #else
 const Target destinations[] = {Dad, Mom, Ask};
-const char *menuItems[] = {"Dad","Mom","Ask","Inbox","Outbox"};
+const char *menuItems[] = {"Dad","Mom","Ask","Messages","Sent"};
 #endif
 void openPage(Page p) {
 #ifdef KIPHONE_B31
@@ -469,11 +469,11 @@ void menuFrame(MenuFrame &frame) {
     static constexpr MenuIcon icons[] = {static_cast<MenuIcon>(destinations[0]), MenuIcon::Mom, static_cast<MenuIcon>(destinations[2]), MenuIcon::Inbox, MenuIcon::Outbox};
     for (size_t i=0; i<5; ++i) row(menuItems[i],icons[i]);
 #ifdef KIPHONE_B31
-    row("Device", MenuIcon::Device);
+    row("Tools", MenuIcon::Device);
   } else if (page == Page::Device) {
     device::readReport();
     const auto &info = device::screen;
-    row(info.phase == pocket::GpsPhase::Searching ? "Stop GPS" : "Find GPS", MenuIcon::Device);
+    row(info.phase == pocket::GpsPhase::Searching ? "Stop looking" : "Where am I?", MenuIcon::Device);
     char value[26];
     if (info.phase == pocket::GpsPhase::Fixed) {
       row(info.fix.mode == 3 ? "3D fix" : "2D fix", MenuIcon::None);
@@ -483,7 +483,7 @@ void menuFrame(MenuFrame &frame) {
       row(value, MenuIcon::None);
     } else {
       const char *label = info.phase == pocket::GpsPhase::Searching ? "Finding satellites" :
-          info.phase == pocket::GpsPhase::TimedOut ? "No GPS fix" :
+          info.phase == pocket::GpsPhase::TimedOut ? "Try outside" :
           info.phase == pocket::GpsPhase::Unavailable ? "GPS unavailable" : "GPS off";
       row(label, MenuIcon::None);
     }
@@ -493,7 +493,7 @@ void menuFrame(MenuFrame &frame) {
     frame.selected = choice ? frame.count : 0;
 #endif
   } else if (menuFiles.empty()) {
-    row("No messages", MenuIcon::None);
+    row(page == Page::Inbox ? "No messages yet" : "Nothing sent yet", MenuIcon::None);
     frame.selected = 1;
   } else {
     for (size_t i=0; i<visibleFiles(); ++i) {
@@ -519,8 +519,8 @@ void menuCue(int t,int p) {
   if (page==Page::Home || !fsOK || !board::audioOK || recording || playing) return;
   MenuFrame frame={};menuFrame(frame);
   if(frame.selected>=frame.count) return;
-  const char *names[]={"dad","mom","ask","inbox","outbox","back","more","device","find-gps","stop-gps"};
-  String name=frame.rows[frame.selected];name.toLowerCase();name.replace(' ','-');
+  const char *names[]={"dad","mom","ask","messages","sent","back","more","tools","where-am-i","stop-looking"};
+  String name=frame.rows[frame.selected];name.toLowerCase();name.replace(' ','-');name.replace("?","");
   for(auto cue:names) {
     if(name==cue && LittleFS.exists("/cues/"+name+".wav")) {
       playFile("/cues/"+name+".wav");radio.mode=Ready;return;
@@ -554,7 +554,7 @@ void buttons(int talkEdge, navigation::Key key) {
       const int channel = replyTarget >= 0 ? replyTarget : int(radio.target);
       const String &file = channelNew[channel].length() ? channelNew[channel] : channelHeard[channel];
       if (file.length()) playFile(file);
-      else feedback("No replies here");
+      else feedback("No messages yet");
     }
   }
 }
