@@ -59,8 +59,16 @@ core.radio_paper.argtypes = [
     ctypes.c_int,
     ctypes.c_char_p,
     ctypes.c_char_p,
-    ctypes.c_int, ctypes.c_int, ctypes.c_int,
+    ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int,
 ]
+
+
+def clock_minutes():
+    """The handset clock: local minutes since midnight, as the modem's network time gives it."""
+    now = time.localtime()
+    return now.tm_hour * 60 + now.tm_min
+
+
 core.radio_menu_icons.restype = ctypes.POINTER(ctypes.c_uint16)
 core.radio_family_faces.restype = ctypes.POINTER(ctypes.c_uint32)
 core.radio_ink_font.restype = ctypes.POINTER(ctypes.c_uint8)
@@ -247,7 +255,7 @@ def public():
     battery = int(setting("battery_bars", "3"))
     bars = (1 if coverage == "weak" else 4) if network() in (2, 5) else 0
     bits = ctypes.string_at(
-        core.radio_paper(network(), queued, unread, msg.encode(), source, bars, battery, TARGETS.index(reply) if reply in family.CONTACTS else -1), core.radio_paper_bytes()
+        core.radio_paper(network(), queued, unread, msg.encode(), source, bars, battery, TARGETS.index(reply) if reply in family.CONTACTS else -1, clock_minutes(), 0), core.radio_paper_bytes()
     )
     if core.radio_mode() == 0:
         retained = setting("retained_screen", "")

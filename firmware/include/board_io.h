@@ -22,6 +22,8 @@ struct ScreenState {
   int8_t signalBars, batteryBars;
   uint8_t queued, unread;
   bool replying;
+  int16_t clock; // Local minutes since midnight, or -1 before the network has told us.
+  uint8_t gps;   // 2 once the GPS has a fix.
   char notice[26];
   char sender[12];
   pocket::MenuFrame menu;
@@ -60,13 +62,21 @@ inline void paperTask(void *) {
 #endif
   ep.epd2.selectSPI(bus, SPISettings(4000000, MSBFIRST, SPI_MODE0));
   ep.init(0, true, 2, false);
-  ScreenState state;
+  ScreenState state, shown = {};
   unsigned changes = 0;
   for (;;)
     if (xQueueReceive(frames, &state, portMAX_DELAY)) {
-      if (state.menu.title[0]) image.drawMenu(state.menu, state.link, state.signalBars, state.batteryBars, state.unread > 0);
+      // A minute ticking over only changes the clock digits, so it gets a
+      // partial refresh and does not count toward the next full clean.
+      ScreenState other = state;
+      other.clock = shown.clock;
+      const bool clockOnly = changes && !memcmp(&other, &shown, sizeof(other));
+      shown = state;
+      if (state.menu.title[0]) image.drawMenu(state.menu, state.link, state.signalBars, state.batteryBars, state.unread > 0,
+                                              state.clock, state.gps);
       else image.draw(state.handset, state.link, state.queued, state.unread,
-                 state.notice, state.sender, state.signalBars, state.batteryBars, state.replying);
+                 state.notice, state.sender, state.signalBars, state.batteryBars, state.replying,
+                 state.clock, state.gps);
       ep.fillScreen(GxEPD_WHITE);
       ep.drawBitmap(0, 0, image.bits, image.width, image.height, GxEPD_BLACK);
 #if defined(KIPHONE_PANEL_266) || defined(KIPHONE_B31)
@@ -74,7 +84,8 @@ inline void paperTask(void *) {
 #else
       constexpr unsigned cleanEvery=12;
 #endif
-      ep.display((changes++ % cleanEvery) != 0);
+      if (clockOnly) ep.display(true);
+      else ep.display((changes++ % cleanEvery) != 0);
       ep.powerOff();
     }
 }

@@ -609,6 +609,14 @@ void screen() {
   }
   snprintf(s.notice, sizeof(s.notice), "%s", notice);
   s.replying=replyTarget>=0;
+#ifdef KIPHONE_LTE
+  s.clock = relay::minutes();
+#else
+  s.clock = -1;
+#endif
+#ifdef KIPHONE_B31
+  s.gps = device::screen.phase == pocket::GpsPhase::Fixed ? 2 : 0;
+#endif
   String from = radio.mode == Listening ? playingName : firstNew;
 #ifdef KIPHONE_B31
   if (radio.mode != Listening) from = channelNew[int(s.handset.target)];

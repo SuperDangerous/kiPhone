@@ -79,7 +79,7 @@ function play(note) {
   const op = {note}; playback = op;
   const done = () => { if (op === playback) stopPlayback(true); };
   state.mode = "Playing";
-  activity = {title:"Playing", caption:(note.dir === "in" ? "From " : "To ") + note.who, wave:true, keys:[["Select", "Stop"]]};
+  activity = {title:"Playing", caption:(note.dir === "in" ? "From " : "To ") + note.who, portrait:note.who, wave:true, keys:[["Stop", "select", true]]};
   tell(note.body);
   redraw();
   if (note.audioURL) {
@@ -124,7 +124,7 @@ async function deliver(op, audio) {
     redraw();
   } while (txn.done < bytes);
   note("out", who, body, audio ? URL.createObjectURL(audio) : null);
-  activity = {title:who === "Ask" ? "Thinking" : "Delivered", caption:who === "Ask" ? "About your question" : "To " + who, portrait:who};
+  activity = {title:who === "Ask" ? "Thinking" : "Delivered", caption:who === "Ask" ? "About your question" : "To " + who, portrait:who, picture:who === "Ask" ? "Wait" : "Check"};
   tell(who === "Ask" ? body : "Sent! A reply is on its way.");
   redraw();
   await wait(500);
@@ -165,7 +165,7 @@ async function startCapture() {
   op.start = performance.now();
   op.timer = setTimeout(() => releaseCapture(false), 30000);
   state.mode = "Recording";
-  activity = {title:"Talking", caption:"To " + who, wave:true, keys:[["Talk", "Keep holding"], [null, "Let go to send"]]};
+  activity = {title:"Talking", caption:"To " + who, portrait:who, wave:true, keys:[["Mic", "talk", true]]};
   tell(op.recorder ? "Listening… Let go of Talk to send." : "Sample · “" + (op.question || family[who][0]) + "”");
   redraw();
 }

@@ -87,18 +87,19 @@ Up and Down open the chooser and move one item. Select chooses the highlighted p
 
 Everything on the display is written for a young child: short, plain words that say what to do next. Grown-up diagnostics such as SIM and SD status stay inside the Tools page. Follow the wording rules in [DESIGN.md](../DESIGN.md#words) when adding text.
 
-Every resting screen answers three questions: who am I with (the big picture and name), what just happened (the line under the name), and which key do I press (key caps drawn like the printed keys, each with a short action).
+The screen speaks in pictures, so a child who can't read yet can use it. The person's face and name fill the middle. One picture under the name says what is happening. Small glyphs on the left edge sit right beside the physical key they belong to, so a grown-up can teach "press the key next to the microphone". A glyph in a solid black tab is the key to press now. Words are kept for grown-up faults.
+
+The status bar shows signal bars and network, the time from the mobile network, a pin once GPS has a fix, an envelope when a message is waiting and the battery.
 
 | Moment | Screen |
 | --- | --- |
-| Ready to talk | Mom's picture, **Mom**, "Talk to Mom". **[Talk]** Hold to talk, **[▲▼]** Pick someone |
-| Ready to ask | The question bubble, **Ask**, "Ask a question". **[Talk]** Hold to ask |
-| A message arrived | The person's picture with a **New message** badge (**New answer** on Ask). **[Select]** Listen |
-| A message is with someone else | "Message waiting". **[▲▼]** Find it |
-| Just listened | "Reply to Mom". **[Talk]** Hold to reply, **[Select]** Play again |
-| Holding Talk | **Talking**, To Mom. **[Talk]** Keep holding, then "Let go to send" |
-| Playing a message | **Playing**, From Mom. **[Select]** Stop |
-| No signal yet | "Waiting for signal", then "Sending soon" |
+| Ready | Face and name. Microphone beside Talk, ▲ and ▼ beside Up and Down |
+| A message arrived | A black envelope badge under the name and a solid ▶ tab beside Select |
+| Just listened | An outlined ▶ beside Select to hear it again |
+| Holding Talk | A sound wave under the name and a solid microphone tab beside Talk |
+| Playing a message | A sound wave and a solid ■ tab beside Select |
+| Waiting to send | An hourglass under the name |
+| Asleep | A crescent moon |
 | Too short a press | "Hold Talk a bit longer" |
 | Storage or audio fault | "Memory full. Ask a grown-up" or "Ask a grown-up for help" |
 | Menu | Ask, Mom, Dad, **Messages** (received), **Sent**, **Tools**, Back |

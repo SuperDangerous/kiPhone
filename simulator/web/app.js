@@ -133,10 +133,10 @@ function handsetActivity() {
     caption: direction + " " + who,
     portrait: who,
   });
-  if (uploading) return addressed("Sending", "To", upload?.who || state.target);
-  if (upload) return { title: "Not sent yet", caption: "Saved on kiPhone", portrait: upload.who, keys: [["^", "Try again"]] };
+  if (uploading) return { ...addressed("Sending", "To", upload?.who || state.target), picture: "Outbox" };
+  if (upload) return { title: "Not sent yet", caption: "Saved on kiPhone", portrait: upload.who, picture: "Retry", keys: [["Up", "up", true], ["Down", "down", true]] };
   if (state.mode === "Recording")
-    return { ...addressed("Talking", "To", state.captureWho || capture?.who || state.target), wave: true, keys: [["Talk", "Keep holding"], [null, "Let go to send"]] };
+    return { ...addressed("Talking", "To", state.captureWho || capture?.who || state.target), wave: true, keys: [["Mic", "talk", true]] };
   if (state.playing)
     return {
       ...addressed(
@@ -145,7 +145,7 @@ function handsetActivity() {
         state.notes.find((n) => n.id === state.playing)?.who || "family",
       ),
       wave: true,
-      keys: [["Select", "Stop"]],
+      keys: [["Stop", "select", true]],
     };
   const a = state.activity;
   if (!a) return null;
@@ -154,6 +154,8 @@ function handsetActivity() {
   if (a.stage === "Waiting for LTE")
     return {
       title: "Waiting for signal",
+      portrait: who,
+      picture: "Wait",
       caption: a.incoming ? "A message is coming" : "Sends with signal",
     };
   const arriving = a.incoming;
@@ -169,10 +171,10 @@ function handsetActivity() {
       total: a.total,
     };
   }
-  if (arriving) return addressed("New message", "From", who);
+  if (arriving) return { ...addressed("New message", "From", who), picture: "Mail" };
   if (who === "Ask" && ["Thinking", "Making reply"].includes(a.stage))
-    return { title: "Thinking", caption: "About your question", portrait: "Ask" };
-  return addressed("Sending", "To", who);
+    return { title: "Thinking", caption: "About your question", portrait: "Ask", picture: "Wait" };
+  return { ...addressed("Sending", "To", who), picture: "Outbox" };
 }
 function childPanel(v) {
   const sourced = v.notes.find(n=>n.source);

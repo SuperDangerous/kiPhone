@@ -21,6 +21,10 @@ def png(bits):
             + chunk(b"IDAT", zlib.compress(rows, 9)) + chunk(b"IEND", b""))
 
 
+# The published frames show a fixed time and a GPS fix, so the full status bar appears.
+CLOCK = 8 * 60 + 30
+
+
 def main():
     directory = Path(__file__).resolve().parents[1] / "site/simulator"
     (directory / "frames").mkdir(parents=True, exist_ok=True)
@@ -43,7 +47,8 @@ def main():
                 reply = channel if variant == "reply" else -1
                 sender = (("From " + who) if who != "Ask" else "Answer").encode() if variant == "unheard" else b""
                 bits = ctypes.string_at(core.radio_paper(
-                    2, 0, int(variant in ("unheard", "envelope")), b"", sender, 4, 3, reply
+                    2, 0, int(variant in ("unheard", "envelope")), b"", sender, 4, 3, reply,
+                    CLOCK, 2,
                 ), core.radio_paper_bytes())
                 (directory / "frames" / f"{who.lower()}-{variant}.png").write_bytes(png(bits))
 

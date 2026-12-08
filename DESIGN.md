@@ -54,20 +54,21 @@ Both are self-hosted in [site/assets/fonts](site/assets/fonts/) with their licen
 The person holding kiPhone is a child. The person reading the website is usually a parent. Write for both.
 
 - Name keys exactly as printed: **Talk**, **Up**, **Select**, **Down**. Name people as the screen does: **Mom**, **Dad**, **Ask**.
-- On anything a child sees, use short sentences that start with a verb. "Hold to talk. Let go to send." Avoid technical words like destination, transport, payload or upload.
+- On the handset, use pictures instead of words (see E-ink screens). In help a grown-up reads to a child, use short sentences that start with a verb: "Hold to talk. Let go to send." Avoid technical words like destination, transport, payload or upload.
 - On the website, lead with what kiPhone does for a family and what it teaches, then the engineering.
 - Be honest about status. Mark anything that isn't built yet as planned.
 - Don't use em dashes or arrow chains in prose. Use full sentences.
 
 ## E-ink screens
 
-A child should read any screen at a glance, before they can read every word.
+The child holding kiPhone may not read yet. Screens speak in pictures, and a grown-up teaches the keys by pointing.
 
-- **Who.** The big picture and name say who the child is with. Ask is a speech bubble with a question mark.
-- **What happened.** One line under the name: "Talk to Mom", a black **New message** badge with an envelope, "Reply to Mom" with a back arrow, or "Message waiting".
-- **Which key.** Up to two rows under a rule. Each starts with the key drawn as a black key cap (**Talk**, **Select**, or the ▲▼ arrows) and ends with a short verb: "Hold to talk", "Listen", "Pick someone".
-- While something is happening (Talking, Playing, Sending), the picture becomes a sound wave or a progress bar and the rows say how to finish: "Keep holding", "Let go to send", "Stop".
-- Firmware ([paper.h](firmware/include/paper.h)) is the source. The simulator and bench draw activity screens in [paper.js](site/simulator/paper.js) with the same grid, font and key caps.
+- **Who.** The face (or Ask's speech bubble) and name fill the middle of the screen.
+- **What is happening.** One picture under the name: an envelope badge for a new message, a sound wave while talking or playing, an hourglass while waiting to send, a check once delivered. No sentences.
+- **Which key.** Glyphs on the left edge sit beside the physical keys: a microphone by Talk, ▲ and ▼ by Up and Down, ▶ or ■ by Select. A solid black tab marks the key to press now. Their rows come from the CAD, so the glyph and the key line up on the real handset.
+- **Status bar.** Signal and network, the time, a GPS pin once there is a fix, a waiting-message envelope and battery. Keep everything inside the panel's 10-unit clear border.
+- Faults for grown-ups ("Memory full. Ask a grown-up") stay in words.
+- Firmware ([paper.h](firmware/include/paper.h)) is the source. The simulator and bench draw activity screens in [paper.js](site/simulator/paper.js) with the same grid and the same glyphs from `menu-icons.bin`.
 
 ## Imagery
 

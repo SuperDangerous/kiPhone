@@ -49,7 +49,7 @@ if (!url || !fixture)
     const hasSegments = () =>
       p.locator("#ink").evaluate((canvas) => {
         // Ten centered segments, 8 layout units wide on a 10-unit pitch.
-        const data = canvas.getContext("2d").getImageData(0, 210, 480, 1).data;
+        const data = canvas.getContext("2d").getImageData(0, 654, 480, 1).data;
         return Array.from({ length: 10 }, (_, i) => 31 + 10 * i).every(
           (x) =>
             data[x * 12] < 128 &&
