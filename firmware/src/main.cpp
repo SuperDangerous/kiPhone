@@ -617,6 +617,12 @@ void screen() {
 #ifdef KIPHONE_B31
   s.gps = device::screen.phase == pocket::GpsPhase::Fixed ? 2 : 0;
 #endif
+  // Four coarse steps: each one is a partial e-ink refresh, so no more than four.
+  s.progress = -1;
+  if (radio.mode == Recording)
+    s.progress = int8_t(min<uint32_t>(4, (millis() - radio.recordingAt) * 4 / pocket::maxRecording));
+  else if (radio.mode == Listening && playing && playing.size())
+    s.progress = int8_t(min<uint32_t>(4, uint32_t(uint64_t(playing.position()) * 4 / playing.size())));
   String from = radio.mode == Listening ? playingName : firstNew;
 #ifdef KIPHONE_B31
   if (radio.mode != Listening) from = channelNew[int(s.handset.target)];

@@ -45,11 +45,11 @@ void radio_restore(int power, int target) {
 extern "C" int radio_paper_bytes() { return sizeof(pocket::Paper::bits); }
 extern "C" const uint8_t *radio_paper(int link, int queued, int unread,
                                       const char *msg, const char *sender, int signalBars, int batteryBars, int reply,
-                                      int clock, int gps) {
+                                      int clock, int gps, int progress) {
   static pocket::Paper p;
   auto display=h;
   if (reply==0 || reply==1) display.target=static_cast<pocket::Target>(reply);
-  p.draw(display, link, queued, unread, msg, sender, signalBars, batteryBars, reply>=0, clock, gps);
+  p.draw(display, link, queued, unread, msg, sender, signalBars, batteryBars, reply>=0, clock, gps, progress);
   return p.bits;
 }
 #endif

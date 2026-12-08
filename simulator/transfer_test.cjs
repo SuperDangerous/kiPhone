@@ -48,19 +48,19 @@ if (!url || !fixture)
     // Read the actual 1-bit segment outlines, including the 0% state.
     const hasSegments = () =>
       p.locator("#ink").evaluate((canvas) => {
-        // Ten centered segments, 6 layout units wide on an 8-unit pitch.
-        const data = canvas.getContext("2d").getImageData(0, 654, 480, 1).data;
-        return Array.from({ length: 10 }, (_, i) => 41 + 8 * i).every(
+        // Four centered 8 x 8 step discs on a 14-unit pitch, read through their middle row.
+        const data = canvas.getContext("2d").getImageData(0, 756, 480, 1).data;
+        return Array.from({ length: 4 }, (_, i) => 55 + 14 * i).every(
           (x) =>
             data[x * 12] < 128 &&
-            data[(x + 5) * 12] < 128 &&
-            data[(x + 6) * 12] > 128,
+            data[(x + 7) * 12] < 128 &&
+            data[(x + 8) * 12] > 128,
         );
       });
     await choose(p, "Dad");
     await p.keyboard.down("t");
     await onScreen("Talking");
-    assert.equal(await hasSegments(), false);
+    assert.equal(await hasSegments(), true); // Talking counts down in four steps too.
     assert.equal(
       await p.locator("#spokenScreen").textContent(),
       "Talking To Dad",

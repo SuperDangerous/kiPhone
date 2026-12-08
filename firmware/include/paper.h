@@ -105,28 +105,56 @@ struct Paper {
     if (batteryBars < 0) rect(bx+8,18,5,2);
     else for (int i=0; i<batteryBars && i<4; ++i) rect(bx+3+4*i,15,3,7);
   }
-  // B31 status bar: every mark is 12 units tall on one baseline. Signal and
-  // GPS on the left, the time in the middle, a waiting message and the
-  // battery on the right.
-  static constexpr int barTop = 11, barH = 12;
+  // B31 status bar: one set of marks, all 12 units tall on one baseline and
+  // all drawn with 2-unit strokes, the same weight as the status type.
+  // The time on the left; a waiting message, GPS, signal and battery on the right.
+  static constexpr int barTop = 11, barH = 12, stroke = 2;
+  int statusText(const char *text, int x) {
+    for (; *text; ++text) {
+      const char *at = strchr(statusChars, *text);
+      if (!at) { x += 4; continue; }
+      const auto &rows = statusType[at - statusChars];
+      const int shift = *text == ':' ? -2 : 0;
+      for (int r = 0; r < 12; ++r)
+        for (int c = 0; c < 7; ++c)
+          if (rows[r] & (0x40 >> c)) rect(x + shift + c, barTop + r, 1, 1);
+      x += *text == ':' ? 4 : 9;
+    }
+    return x - 2;
+  }
+  static int statusWidth(const char *text) {
+    int w = 0;
+    for (; *text; ++text) w += *text == ':' ? 4 : strchr(statusChars, *text) ? 9 : 4;
+    return w - 2;
+  }
   void statusB31(int signalBars, int batteryBars, bool unread, int clock, int gps) {
     const int base = barTop + barH;
-    for (int i = 0; i < 4; ++i) {
-      const int h = 3 * (i + 1), x = inset + 3 * i;
-      rect(x, i < signalBars ? base - h : base - 1, 2, i < signalBars ? h : 1);
-    }
-    if (gps == 2) stamp(MenuIcon::Pin, inset + 13, barTop);
     if (clock >= 0) {
       char time[6];
       snprintf(time, sizeof time, "%d:%02d", (clock / 60 + 11) % 12 + 1, clock % 60);
-      label(time, barTop, 0, -1, false, barH);
+      statusText(time, inset);
     }
-    const int bx = layoutWidth - inset - 21;
-    rect(bx, barTop, 19, 1); rect(bx, base - 1, 19, 1);
-    rect(bx, barTop, 1, barH); rect(bx + 18, barTop, 1, barH); rect(bx + 19, barTop + 4, 2, 4);
-    if (batteryBars < 0) rect(bx + 7, barTop + 5, 5, 2);
-    else for (int i = 0; i < batteryBars && i < 4; ++i) rect(bx + 2 + 4 * i, barTop + 2, 3, 8);
-    if (unread) stamp(MenuIcon::Mail, bx - 22, barTop);
+    // Right to left, 6 units apart: battery, signal, GPS, waiting message.
+    int x = layoutWidth - inset - 24;
+    rect(x, barTop, 22, stroke); rect(x, base - stroke, 22, stroke);
+    rect(x, barTop, stroke, barH); rect(x + 20, barTop, stroke, barH);
+    rect(x + 22, barTop + 4, 2, 4);
+    if (batteryBars < 0) rect(x + 8, barTop + 5, 6, 2);
+    else for (int i = 0; i < batteryBars && i < 4; ++i) rect(x + 3 + 4 * i, barTop + 4, 3, 4);
+    // Signal: four 2-unit bars on a 4-unit pitch; missing bars keep a 2 x 2 foot.
+    x -= 6 + 14;
+    for (int i = 0; i < 4; ++i) {
+      const int h = 3 * (i + 1);
+      rect(x + 4 * i, i < signalBars ? base - h : base - stroke, stroke, i < signalBars ? h : stroke);
+    }
+    if (gps == 2) {
+      x -= 6 + statusWidth("GPS");
+      statusText("GPS", x);
+    }
+    if (unread) {
+      x -= 6 + 16;
+      stamp(MenuIcon::Mail, x, barTop);
+    }
   }
   void drawMenu(const MenuFrame &frame, uint8_t link, int signalBars, int batteryBars, bool unread, int clock = -1, int gps = 0) {
     memset(bits, 0, sizeof(bits));
@@ -186,12 +214,12 @@ struct Paper {
   }
   void draw(const Handset &h, uint8_t link, int queued, int unread,
             const char *notice, const char *sender, int signalBars, int batteryBars, bool replying=false,
-            int clock = -1, int gps = 0) {
+            int clock = -1, int gps = 0, int progress = -1) {
     memset(bits, 0, sizeof(bits));
     // A sleeping screen keeps its ink for hours, so it shows no time.
     statusBar(link,signalBars,batteryBars,unread > 0,h.mode == Off ? -1 : clock,gps);
     if (unit == 3) {
-      drawB31(h, queued, unread, notice, sender, replying);
+      drawB31(h, queued, unread, notice, sender, replying, progress);
       return;
     }
     if (h.mode == Off) {
@@ -244,11 +272,22 @@ struct Paper {
   //   subject     rows 54-150  who: Dad, Mom or Ask, 32 x 32 at three dots
   //   name        row 160      the subject's name
   //   state slot  rows 200-236 one 16 x 12 glyph at three dots, or nothing
+  //   steps       rows 248-256 four rings that fill a quarter at a time
   // No words for the child to read and no key hints: the state glyph says
   // what is happening, and a grown-up teaches the keys.
   static constexpr int faceTop = 54, nameY = 160, slotY = 200;
+  // Progress on e-ink moves in four steps, not a smooth bar: each step costs a
+  // refresh, so four rings under the state glyph fill one quarter at a time.
+  static constexpr int stepsY = 248;
+  void steps(int done) {
+    for (int i = 0; i < 4; ++i) {
+      const int x = (layoutWidth - 50) / 2 + 14 * i;
+      rect(x + 2, stepsY, 4, 8); rect(x, stepsY + 2, 8, 4); rect(x + 1, stepsY + 1, 6, 6); // An 8 x 8 disc.
+      if (i >= done) { rect(x + 2, stepsY + 2, 4, 4, false); } // A ring with a 2-unit wall.
+    }
+  }
   void drawB31(const Handset &h, int queued, int unread,
-               const char *notice, const char *sender, bool) {
+               const char *notice, const char *sender, bool, int progress) {
     if (h.mode == Off) {
       stamp(MenuIcon::Moon, (layoutWidth - 96) / 2, faceTop + 15, 6);
       return;
@@ -274,6 +313,7 @@ struct Paper {
                          : queued ? MenuIcon::Wait
                          : MenuIcon::None;
     if (state != MenuIcon::None) stamp(state, (layoutWidth - 48) / 2, slotY, 3);
+    if (progress >= 0 && (h.mode == Recording || h.mode == Listening)) steps(progress);
   }
 };
 } // namespace pocket

@@ -165,7 +165,7 @@ async function startCapture() {
   op.start = performance.now();
   op.timer = setTimeout(() => releaseCapture(false), 30000);
   state.mode = "Recording";
-  activity = {title:"Talking", caption:"To " + who, portrait:who, picture:"Mic"};
+  activity = {title:"Talking", caption:"To " + who, portrait:who, picture:"Mic", since:performance.now(), length:30000};
   tell(op.recorder ? "Listening… Let go of Talk to send." : "Sample · “" + (op.question || family[who][0]) + "”");
   redraw();
 }

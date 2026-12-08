@@ -99,13 +99,14 @@ class Radio(unittest.TestCase):
         def header(region):
             return {p for p in pixels(s.public()) if p[1] < 90 and region(p[0])}
         self.act(action="battery", bars=0)
-        empty = header(lambda x: x >= 330)
+        # The battery is the rightmost mark; signal bars sit just left of it.
+        empty = header(lambda x: x >= 375)
         self.act(action="battery", bars=4)
-        self.assertEqual(len(header(lambda x: x >= 330) - empty), 4*3*8*9)
-        full = header(lambda x: x < 90)
+        self.assertEqual(len(header(lambda x: x >= 375) - empty), 4*3*4*9)
+        full = header(lambda x: 300 <= x < 375)
         self.act(action="signal", on=True, coverage="weak")
         s.registered = 0
-        weak = header(lambda x: x < 90)
+        weak = header(lambda x: 300 <= x < 375)
         self.assertTrue(weak < full)
         for target in ("Dad", "Mom", "Ask"):
             self.act(action="target", who=target)

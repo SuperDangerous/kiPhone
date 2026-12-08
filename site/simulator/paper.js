@@ -205,7 +205,6 @@ const radio3d = (() => {
     "Discard",
     "Device",
     "Mail",
-    "Pin",
     "Mic",
     "Speaker",
     "Wait",
@@ -238,7 +237,8 @@ const radio3d = (() => {
   // faces at three dots per pixel, Ask from its icon at six.
   // The B31 grid from paper.h: subject rows 54-150, name at 160, and one
   // 16 x 12 state glyph at three dots in rows 200-236.
-  const faceTop = 54, nameY = 160, slotY = 200;
+  const faceTop = 54, nameY = 160, slotY = 200, stepsY = 248;
+  let stepTimer;
   function drawPortrait(name) {
     const face = ["Dad", "Mom", "Ask"].indexOf(name);
     ctx.fillStyle = dark;
@@ -525,12 +525,23 @@ const radio3d = (() => {
         ? Math.min(10, Math.floor((10 * op.done) / op.total))
         : null;
       const value = segment === null ? "" : segment * 10 + "%";
+      // Four coarse steps, as on the handset: from a transfer's bytes, or
+      // from elapsed time when the op gives a start and a length.
+      let steps = null;
+      if (op.transfer) steps = Math.min(4, Math.floor((4 * op.done) / op.total));
+      else if (op.since !== undefined && op.length) {
+        const elapsed = performance.now() - op.since;
+        steps = Math.min(4, Math.floor((4 * elapsed) / op.length));
+        clearTimeout(stepTimer);
+        if (steps < 4) stepTimer = setTimeout(draw, op.length / 4 - (elapsed % (op.length / 4)) + 20);
+      }
       const key = JSON.stringify([
         op.title,
         op.caption,
         Boolean(symbols),
         Boolean(faces),
         segment,
+        steps,
         state.paper.slice(0, 7200),
         Boolean(fonts),
       ]);
@@ -545,18 +556,22 @@ const radio3d = (() => {
         write(op.portrait, (width - measure(op.portrait, style)) / 2, nameY, style);
       }
       ctx.fillStyle = dark;
-      if (op.transfer) {
-        // Ten segments, 12 units tall like the glyphs, filling as it sends.
-        const left = (width - 78) / 2;
-        for (let i = 0; i < 10; i++) {
+      const picture = op.transfer ? "Mail" : op.picture;
+      if (picture) drawIcon(picture, (width - 48) / 2, slotY, false, 3);
+      if (steps !== null) {
+        // Four 8 x 8 discs under the glyph; unfilled ones keep a 2-unit wall.
+        for (let i = 0; i < 4; i++) {
+          const x = (width - 50) / 2 + 14 * i;
           ctx.fillStyle = dark;
-          ctx.fillRect(left + i * 8, slotY + 12, 6, 12);
-          if (i >= segment) {
+          ctx.fillRect(x + 2, stepsY, 4, 8);
+          ctx.fillRect(x, stepsY + 2, 8, 4);
+          ctx.fillRect(x + 1, stepsY + 1, 6, 6);
+          if (i >= steps) {
             ctx.fillStyle = light;
-            ctx.fillRect(left + i * 8 + 1, slotY + 13, 4, 10);
+            ctx.fillRect(x + 2, stepsY + 2, 4, 4);
           }
         }
-      } else if (op.picture) drawIcon(op.picture, (width - 48) / 2, slotY, false, 3);
+      }
       spoken.textContent = [op.title, value, op.caption]
         .filter(Boolean)
         .join(" ");
