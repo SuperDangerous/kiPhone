@@ -75,7 +75,7 @@ inline void paperTask(void *) {
       const bool clockOnly = changes && !memcmp(&other, &shown, sizeof(other));
       shown = state;
       if (state.menu.title[0]) image.drawMenu(state.menu, state.link, state.signalBars, state.batteryBars, state.unread > 0,
-                                              state.clock, state.gps, state.progress);
+                                              state.clock, state.gps);
       else image.draw(state.handset, state.link, state.queued, state.unread,
                  state.notice, state.sender, state.signalBars, state.batteryBars, state.replying,
                  state.clock, state.gps, state.progress);
