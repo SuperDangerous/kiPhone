@@ -65,12 +65,15 @@ The child holding kiPhone may not read yet. Every screen follows one structure, 
 
 | Zone | Rows (layout units) | Holds |
 | --- | --- | --- |
-| Status bar | 11 to 23 | Signal, GPS pin · time · message envelope, battery |
+| Status bar | 11 to 23 | Time · message envelope, GPS, signal, battery |
 | Subject | 54 to 150 | Dad, Mom or Ask as a 32 × 32 picture at three dots per pixel |
 | Name | 160 | The subject's name |
 | State slot | 200 to 236 | One 16 × 12 glyph at three dots per pixel, or nothing |
+| Steps | 248 to 256 | Four 8 × 8 rings that fill one at a time while talking, playing or sending |
 
-- Every status mark is exactly 12 units tall on the same baseline. The glyphs share one drawing between both sizes: the envelope in the status bar is the envelope in the state slot.
+- Every status mark is exactly 12 units tall on the same baseline and drawn with 2-unit strokes. The time and the word GPS use the status bar's own 7 × 12 type with the same stroke, so letters and icons match. Marks sit 6 units apart.
+- State glyphs are drawn with 2-pixel strokes on a 16 × 12 grid and share one drawing between both sizes, so the line weight is always a sixth of the height: the envelope in the status bar is the envelope in the state slot.
+- Progress suits e-ink: every change is a slow refresh, so progress moves in four coarse steps (rings that fill), each a partial refresh, never a smooth bar, spinner or animation. Recording counts its 30 seconds; playback and sending count their bytes.
 - State glyphs: envelope (new message), microphone (talking), speaker (playing), hourglass (waiting), check (delivered). One at a time.
 - No arrows, key hints, badges or sentences. Faults meant for grown-ups ("Memory full. Ask a grown-up") are the only words, set in the state slot.
 - Keep everything inside the panel's 10-unit clear border.

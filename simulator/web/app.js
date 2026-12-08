@@ -133,10 +133,11 @@ function handsetActivity() {
     caption: direction + " " + who,
     portrait: who,
   });
-  if (uploading) return { ...addressed("Sending", "To", upload?.who || state.target), picture: "Wait" };
+  if (uploading) return { ...addressed("Sending", "To", upload?.who || state.target), picture: "Mail" };
   if (upload) return { title: "Not sent yet", caption: "Saved on kiPhone", portrait: upload.who, picture: "Wait" };
   if (state.mode === "Recording")
-    return { ...addressed("Talking", "To", state.captureWho || capture?.who || state.target), picture: "Mic" };
+    return { ...addressed("Talking", "To", state.captureWho || capture?.who || state.target), picture: "Mic",
+      ...(capture?.pressedAt !== undefined ? { since: capture.pressedAt, length: 30000 } : {}) };
   if (state.playing)
     return {
       ...addressed(

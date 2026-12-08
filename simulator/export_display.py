@@ -48,7 +48,7 @@ def main():
                 sender = (("From " + who) if who != "Ask" else "Answer").encode() if variant == "unheard" else b""
                 bits = ctypes.string_at(core.radio_paper(
                     2, 0, int(variant in ("unheard", "envelope")), b"", sender, 4, 3, reply,
-                    CLOCK, 2,
+                    CLOCK, 2, -1,
                 ), core.radio_paper_bytes())
                 (directory / "frames" / f"{who.lower()}-{variant}.png").write_bytes(png(bits))
 

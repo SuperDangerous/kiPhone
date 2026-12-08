@@ -89,16 +89,16 @@ Everything on the display is written for a young child: short, plain words that 
 
 Every B31 screen uses one structure, so a child who can't read yet learns it by looking. The status bar sits at the top. Below it are the person (Dad, Mom or Ask) and their name. Under the name is one slot holding a single picture, or nothing. Grown-ups teach the keys, so the screen carries no instructions. Words appear only for faults meant for a grown-up.
 
-The status bar puts every mark at the same 12-unit height on one baseline. Signal and the GPS pin (once there is a fix) are on the left, the time from the mobile network is in the middle, and a waiting-message envelope and the battery are on the right.
+The status bar draws every mark 12 units tall with the same 2-unit stroke, including its own little type for the time and the word GPS. The time from the mobile network is on the left; a waiting-message envelope, GPS (once there is a fix), signal and battery are on the right.
 
 | Moment | State slot |
 | --- | --- |
 | Ready | Empty |
 | A message arrived | Envelope (the same drawing as the status bar's, three times larger) |
-| Holding Talk | Microphone |
-| Playing a message | Speaker |
+| Holding Talk | Microphone, with four rings that fill each quarter of the 30-second limit |
+| Playing a message | Speaker, with four rings that fill as it plays |
 | Waiting to send | Hourglass |
-| Sending (simulator) | Ten-segment bar, 12 units tall |
+| Sending (simulator) | Envelope, with four rings that fill as it uploads |
 | Asleep | A crescent moon replaces the person; no time is shown |
 | Too short a press | "Hold Talk a bit longer" |
 | Storage or audio fault | "Memory full. Ask a grown-up" or "Ask a grown-up for help" |

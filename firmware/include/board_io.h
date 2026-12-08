@@ -24,6 +24,7 @@ struct ScreenState {
   bool replying;
   int16_t clock; // Local minutes since midnight, or -1 before the network has told us.
   uint8_t gps;   // 2 once the GPS has a fix.
+  int8_t progress; // Filled steps of four while talking or playing, else -1.
   char notice[26];
   char sender[12];
   pocket::MenuFrame menu;
@@ -66,17 +67,18 @@ inline void paperTask(void *) {
   unsigned changes = 0;
   for (;;)
     if (xQueueReceive(frames, &state, portMAX_DELAY)) {
-      // A minute ticking over only changes the clock digits, so it gets a
-      // partial refresh and does not count toward the next full clean.
+      // A minute ticking over or a progress step only changes a few marks, so
+      // it gets a partial refresh and does not count toward the next full clean.
       ScreenState other = state;
       other.clock = shown.clock;
+      other.progress = shown.progress;
       const bool clockOnly = changes && !memcmp(&other, &shown, sizeof(other));
       shown = state;
       if (state.menu.title[0]) image.drawMenu(state.menu, state.link, state.signalBars, state.batteryBars, state.unread > 0,
-                                              state.clock, state.gps);
+                                              state.clock, state.gps, state.progress);
       else image.draw(state.handset, state.link, state.queued, state.unread,
                  state.notice, state.sender, state.signalBars, state.batteryBars, state.replying,
-                 state.clock, state.gps);
+                 state.clock, state.gps, state.progress);
       ep.fillScreen(GxEPD_WHITE);
       ep.drawBitmap(0, 0, image.bits, image.width, image.height, GxEPD_BLACK);
 #if defined(KIPHONE_PANEL_266) || defined(KIPHONE_B31)
