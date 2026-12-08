@@ -61,14 +61,20 @@ The person holding kiPhone is a child. The person reading the website is usually
 
 ## E-ink screens
 
-The child holding kiPhone may not read yet. Screens speak in pictures, and a grown-up teaches the keys by pointing.
+The child holding kiPhone may not read yet. Every screen follows one structure, and grown-ups teach the keys, so the screen carries no instructions.
 
-- **Who.** The face (or Ask's speech bubble) and name fill the middle of the screen.
-- **What is happening.** One picture under the name: an envelope badge for a new message, a sound wave while talking or playing, an hourglass while waiting to send, a check once delivered. No sentences.
-- **Which key.** Glyphs on the left edge sit beside the physical keys: a microphone by Talk, ▲ and ▼ by Up and Down, ▶ or ■ by Select. A solid black tab marks the key to press now. Their rows come from the CAD, so the glyph and the key line up on the real handset.
-- **Status bar.** Signal and network, the time, a GPS pin once there is a fix, a waiting-message envelope and battery. Keep everything inside the panel's 10-unit clear border.
-- Faults for grown-ups ("Memory full. Ask a grown-up") stay in words.
-- Firmware ([paper.h](firmware/include/paper.h)) is the source. The simulator and bench draw activity screens in [paper.js](site/simulator/paper.js) with the same grid and the same glyphs from `menu-icons.bin`.
+| Zone | Rows (layout units) | Holds |
+| --- | --- | --- |
+| Status bar | 11 to 23 | Signal, GPS pin · time · message envelope, battery |
+| Subject | 54 to 150 | Dad, Mom or Ask as a 32 × 32 picture at three dots per pixel |
+| Name | 160 | The subject's name |
+| State slot | 200 to 236 | One 16 × 12 glyph at three dots per pixel, or nothing |
+
+- Every status mark is exactly 12 units tall on the same baseline. The glyphs share one drawing between both sizes: the envelope in the status bar is the envelope in the state slot.
+- State glyphs: envelope (new message), microphone (talking), speaker (playing), hourglass (waiting), check (delivered). One at a time.
+- No arrows, key hints, badges or sentences. Faults meant for grown-ups ("Memory full. Ask a grown-up") are the only words, set in the state slot.
+- Keep everything inside the panel's 10-unit clear border.
+- Firmware ([paper.h](firmware/include/paper.h)) is the source. The simulator and bench draw activity screens in [paper.js](site/simulator/paper.js) on the same grid with the same glyphs (`menu-icons.bin`, `family-faces.bin`).
 
 ## Imagery
 

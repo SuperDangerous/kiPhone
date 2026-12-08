@@ -86,6 +86,7 @@ struct Paper {
         if (rows[r] & (0x8000u >> c)) rect(x + c*scale, y + r*scale, scale, scale, ink);
   }
   void statusBar(uint8_t link, int signalBars, int batteryBars, bool unread, int clock = -1, int gps = 0) {
+    if (unit == 3) { statusB31(signalBars, batteryBars, unread, clock, gps); return; }
     // Filled bars show measured strength; the outline preserves the silhouette.
     for (int i=0; i<4; ++i) {
       const int h = 4 + 3*i, x = inset + 5*i;
@@ -94,13 +95,6 @@ struct Paper {
     }
     const char *network[] = {"Off", "...", "4G", "SIM", "...", "Data", "Off", "SIM"};
     label(link < 8 ? network[link] : "?", 11, 0, 33);
-    // GPS: a pin once the handset knows where it is.
-    if (gps == 2) stamp(MenuIcon::Pin, layoutWidth - (unread ? 62 : 50), 10);
-    if (clock >= 0) {
-      char time[6];
-      snprintf(time, sizeof time, "%d:%02d", (clock / 60 + 11) % 12 + 1, clock % 60);
-      label(time, 11, 0);
-    }
     if (unread) {
       rect(layoutWidth-46,14,11,1); rect(layoutWidth-46,21,11,1); rect(layoutWidth-46,15,1,6); rect(layoutWidth-36,15,1,6);
       for (int i=0; i<5; ++i) { dot(layoutWidth-45+i,15+i/2); dot(layoutWidth-37-i,15+i/2); }
@@ -110,6 +104,29 @@ struct Paper {
     rect(bx,14,2,9); rect(bx+19,14,2,9); rect(bx+21,16,2,5);
     if (batteryBars < 0) rect(bx+8,18,5,2);
     else for (int i=0; i<batteryBars && i<4; ++i) rect(bx+3+4*i,15,3,7);
+  }
+  // B31 status bar: every mark is 12 units tall on one baseline. Signal and
+  // GPS on the left, the time in the middle, a waiting message and the
+  // battery on the right.
+  static constexpr int barTop = 11, barH = 12;
+  void statusB31(int signalBars, int batteryBars, bool unread, int clock, int gps) {
+    const int base = barTop + barH;
+    for (int i = 0; i < 4; ++i) {
+      const int h = 3 * (i + 1), x = inset + 3 * i;
+      rect(x, i < signalBars ? base - h : base - 1, 2, i < signalBars ? h : 1);
+    }
+    if (gps == 2) stamp(MenuIcon::Pin, inset + 13, barTop);
+    if (clock >= 0) {
+      char time[6];
+      snprintf(time, sizeof time, "%d:%02d", (clock / 60 + 11) % 12 + 1, clock % 60);
+      label(time, barTop, 0, -1, false, barH);
+    }
+    const int bx = layoutWidth - inset - 21;
+    rect(bx, barTop, 19, 1); rect(bx, base - 1, 19, 1);
+    rect(bx, barTop, 1, barH); rect(bx + 18, barTop, 1, barH); rect(bx + 19, barTop + 4, 2, 4);
+    if (batteryBars < 0) rect(bx + 7, barTop + 5, 5, 2);
+    else for (int i = 0; i < batteryBars && i < 4; ++i) rect(bx + 2 + 4 * i, barTop + 2, 3, 8);
+    if (unread) stamp(MenuIcon::Mail, bx - 22, barTop);
   }
   void drawMenu(const MenuFrame &frame, uint8_t link, int signalBars, int batteryBars, bool unread, int clock = -1, int gps = 0) {
     memset(bits, 0, sizeof(bits));
@@ -155,7 +172,7 @@ struct Paper {
   }
   // Home and menu portraits each have their own pixel grid.
   void portrait(unsigned channel, int top = portraitTop) {
-    if (channel < 2) {
+    if (channel < 3) {
       for (int y = 0; y < 32; ++y)
         for (int x = 0; x < 32; ++x)
           if (familyFaces[channel][y] & (0x80000000u >> x))
@@ -171,7 +188,8 @@ struct Paper {
             const char *notice, const char *sender, int signalBars, int batteryBars, bool replying=false,
             int clock = -1, int gps = 0) {
     memset(bits, 0, sizeof(bits));
-    statusBar(link,signalBars,batteryBars,unread > 0,clock,gps);
+    // A sleeping screen keeps its ink for hours, so it shows no time.
+    statusBar(link,signalBars,batteryBars,unread > 0,h.mode == Off ? -1 : clock,gps);
     if (unit == 3) {
       drawB31(h, queued, unread, notice, sender, replying);
       return;
@@ -221,61 +239,41 @@ struct Paper {
       footer(unit == 3 ? "Press Select to stop" : "Press Play to stop");
     else if (channelUnread) label("New message", layoutHeight-61, 1);
   }
-  // B31 speaks in pictures, for children who can't read yet. The person's
-  // face fills the screen, one picture under the name says what is happening,
-  // and small glyphs on the left edge sit beside the physical key they belong
-  // to, so a grown-up can teach "press the key next to the microphone".
-  // Key centres come from the B31 CAD: the 92.8 mm active area against the
-  // side keys at +22.5 (Talk), +2.5 (Up), -10 (Select) and -22.5 mm (Down).
-  static constexpr int talkRow = 68, upRow = 126, selectRow = 162, downRow = 197;
-  static constexpr int faceTop = 56, nameY = 160, stateY = 204;
-  // Beside its key, inside the panel's clear border: a plain glyph when the
-  // key is available, a solid tab when it is the key to press now.
-  void keyGlyph(MenuIcon icon, int row, bool active = false) {
-    if (active) { rect(inset+1,row-11,20,22); rect(inset,row-10,22,20); }
-    stamp(icon,inset+3,row-8,1,!active);
-  }
-  void wave(int y) {
-    const int heights[] = {6, 16, 10, 24, 14, 20, 8};
-    for (int i = 0; i < 7; ++i) rect((layoutWidth-65)/2 + i*10, y - heights[i]/2, 5, heights[i]);
-  }
-  void badge(MenuIcon icon, int y) {
-    const int w = 44, h = 28, x = (layoutWidth - w) / 2;
-    rect(x+2,y,w-4,h); rect(x,y+2,w,h-4); rect(x+1,y+1,w-2,h-2);
-    stamp(icon, x + (w-16)/2, y + (h-16)/2, 1, false);
-  }
+  // B31 screens share one structure, top to bottom:
+  //   status bar  rows 11-23   signal, GPS | time | message, battery
+  //   subject     rows 54-150  who: Dad, Mom or Ask, 32 x 32 at three dots
+  //   name        row 160      the subject's name
+  //   state slot  rows 200-236 one 16 x 12 glyph at three dots, or nothing
+  // No words for the child to read and no key hints: the state glyph says
+  // what is happening, and a grown-up teaches the keys.
+  static constexpr int faceTop = 54, nameY = 160, slotY = 200;
   void drawB31(const Handset &h, int queued, int unread,
-               const char *notice, const char *sender, bool replying) {
+               const char *notice, const char *sender, bool) {
     if (h.mode == Off) {
-      stamp(MenuIcon::Moon, (layoutWidth-64)/2, 92, 4);
+      stamp(MenuIcon::Moon, (layoutWidth - 96) / 2, faceTop + 15, 6);
       return;
     }
-    const unsigned who = static_cast<unsigned>(h.target);
-    portrait(who, faceTop);
+    portrait(static_cast<unsigned>(h.target), faceTop);
     label(h.target == Ask ? "Ask" : targetName(h.target), nameY, 2);
+    if (notice && *notice && h.mode == Ready) { // Faults are for grown-ups, so they stay in words.
+      const char *split = strstr(notice, ". ");
+      if (split && split - notice < 24) {
+        char first[24];
+        snprintf(first, sizeof first, "%.*s.", int(split - notice), notice);
+        label(first, slotY + 2, 0);
+        label(split + 2, slotY + 20, 0);
+      } else {
+        label(notice, slotY + 12, 0);
+      }
+      return;
+    }
     const bool here = unread && sender && *sender;
-    if (h.mode == Recording) {
-      wave(stateY + 14);
-      keyGlyph(MenuIcon::Mic, talkRow, true);
-      return;
-    }
-    if (h.mode == Listening) {
-      wave(stateY + 14);
-      keyGlyph(MenuIcon::Stop, selectRow, true);
-      return;
-    }
-    if (notice && *notice) { // Faults are for grown-ups, so they stay in words.
-      footer(notice);
-      keyGlyph(MenuIcon::Mic, talkRow);
-      return;
-    }
-    if (here) badge(MenuIcon::Mail, stateY);
-    else if (queued) stamp(MenuIcon::Wait, (layoutWidth-16)/2, stateY + 6);
-    keyGlyph(MenuIcon::Mic, talkRow);
-    keyGlyph(MenuIcon::Up, upRow);
-    if (here) keyGlyph(MenuIcon::Listen, selectRow, true);
-    else if (replying) keyGlyph(MenuIcon::Listen, selectRow); // Outlined: hear it again.
-    keyGlyph(MenuIcon::Down, downRow);
+    const MenuIcon state = h.mode == Recording ? MenuIcon::Mic
+                         : h.mode == Listening ? MenuIcon::Speaker
+                         : here ? MenuIcon::Mail
+                         : queued ? MenuIcon::Wait
+                         : MenuIcon::None;
+    if (state != MenuIcon::None) stamp(state, (layoutWidth - 48) / 2, slotY, 3);
   }
 };
 } // namespace pocket

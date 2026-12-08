@@ -48,13 +48,13 @@ if (!url || !fixture)
     // Read the actual 1-bit segment outlines, including the 0% state.
     const hasSegments = () =>
       p.locator("#ink").evaluate((canvas) => {
-        // Ten centered segments, 8 layout units wide on a 10-unit pitch.
+        // Ten centered segments, 6 layout units wide on an 8-unit pitch.
         const data = canvas.getContext("2d").getImageData(0, 654, 480, 1).data;
-        return Array.from({ length: 10 }, (_, i) => 31 + 10 * i).every(
+        return Array.from({ length: 10 }, (_, i) => 41 + 8 * i).every(
           (x) =>
             data[x * 12] < 128 &&
-            data[(x + 7) * 12] < 128 &&
-            data[(x + 8) * 12] > 128,
+            data[(x + 5) * 12] < 128 &&
+            data[(x + 6) * 12] > 128,
         );
       });
     await choose(p, "Dad");

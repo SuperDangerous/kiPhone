@@ -87,19 +87,19 @@ Up and Down open the chooser and move one item. Select chooses the highlighted p
 
 Everything on the display is written for a young child: short, plain words that say what to do next. Grown-up diagnostics such as SIM and SD status stay inside the Tools page. Follow the wording rules in [DESIGN.md](../DESIGN.md#words) when adding text.
 
-The screen speaks in pictures, so a child who can't read yet can use it. The person's face and name fill the middle. One picture under the name says what is happening. Small glyphs on the left edge sit right beside the physical key they belong to, so a grown-up can teach "press the key next to the microphone". A glyph in a solid black tab is the key to press now. Words are kept for grown-up faults.
+Every B31 screen uses one structure, so a child who can't read yet learns it by looking. The status bar sits at the top. Below it are the person (Dad, Mom or Ask) and their name. Under the name is one slot holding a single picture, or nothing. Grown-ups teach the keys, so the screen carries no instructions. Words appear only for faults meant for a grown-up.
 
-The status bar shows signal bars and network, the time from the mobile network, a pin once GPS has a fix, an envelope when a message is waiting and the battery.
+The status bar puts every mark at the same 12-unit height on one baseline. Signal and the GPS pin (once there is a fix) are on the left, the time from the mobile network is in the middle, and a waiting-message envelope and the battery are on the right.
 
-| Moment | Screen |
+| Moment | State slot |
 | --- | --- |
-| Ready | Face and name. Microphone beside Talk, ▲ and ▼ beside Up and Down |
-| A message arrived | A black envelope badge under the name and a solid ▶ tab beside Select |
-| Just listened | An outlined ▶ beside Select to hear it again |
-| Holding Talk | A sound wave under the name and a solid microphone tab beside Talk |
-| Playing a message | A sound wave and a solid ■ tab beside Select |
-| Waiting to send | An hourglass under the name |
-| Asleep | A crescent moon |
+| Ready | Empty |
+| A message arrived | Envelope (the same drawing as the status bar's, three times larger) |
+| Holding Talk | Microphone |
+| Playing a message | Speaker |
+| Waiting to send | Hourglass |
+| Sending (simulator) | Ten-segment bar, 12 units tall |
+| Asleep | A crescent moon replaces the person; no time is shown |
 | Too short a press | "Hold Talk a bit longer" |
 | Storage or audio fault | "Memory full. Ask a grown-up" or "Ask a grown-up for help" |
 | Menu | Ask, Mom, Dad, **Messages** (received), **Sent**, **Tools**, Back |
