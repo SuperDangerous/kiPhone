@@ -101,7 +101,7 @@ class Radio(unittest.TestCase):
         self.act(action="battery", bars=0)
         empty = header(lambda x: x >= 330)
         self.act(action="battery", bars=4)
-        self.assertEqual(len(header(lambda x: x >= 330) - empty), 4*3*7*9)
+        self.assertEqual(len(header(lambda x: x >= 330) - empty), 4*3*8*9)
         full = header(lambda x: x < 90)
         self.act(action="signal", on=True, coverage="weak")
         s.registered = 0

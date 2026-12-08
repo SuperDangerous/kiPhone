@@ -79,7 +79,7 @@ function play(note) {
   const op = {note}; playback = op;
   const done = () => { if (op === playback) stopPlayback(true); };
   state.mode = "Playing";
-  activity = {title:"Playing", caption:(note.dir === "in" ? "From " : "To ") + note.who, portrait:note.who, wave:true, keys:[["Stop", "select", true]]};
+  activity = {title:"Playing", caption:(note.dir === "in" ? "From " : "To ") + note.who, portrait:note.who, picture:"Speaker"};
   tell(note.body);
   redraw();
   if (note.audioURL) {
@@ -165,7 +165,7 @@ async function startCapture() {
   op.start = performance.now();
   op.timer = setTimeout(() => releaseCapture(false), 30000);
   state.mode = "Recording";
-  activity = {title:"Talking", caption:"To " + who, portrait:who, wave:true, keys:[["Mic", "talk", true]]};
+  activity = {title:"Talking", caption:"To " + who, portrait:who, picture:"Mic"};
   tell(op.recorder ? "Listening… Let go of Talk to send." : "Sample · “" + (op.question || family[who][0]) + "”");
   redraw();
 }

@@ -204,15 +204,13 @@ const radio3d = (() => {
     "Retry",
     "Discard",
     "Device",
-    "Mic",
-    "Stop",
-    "Up",
-    "Down",
-    "Check",
-    "Wait",
     "Mail",
-    "Moon",
     "Pin",
+    "Mic",
+    "Speaker",
+    "Wait",
+    "Check",
+    "Moon",
   ];
   fetch("menu-icons.bin")
     .then(async (response) => {
@@ -229,7 +227,7 @@ const radio3d = (() => {
     .then(async (response) => {
       if (!response.ok) return;
       const data = await response.arrayBuffer();
-      if (data.byteLength === 2 * 32 * 4) {
+      if (data.byteLength === 3 * 32 * 4) {
         faces = new DataView(data);
         lastFrame = "";
         draw();
@@ -238,20 +236,19 @@ const radio3d = (() => {
     .catch(() => {});
   // The home screen's large pictures: Dad and Mom from the firmware's 32x32
   // faces at three dots per pixel, Ask from its icon at six.
-  // Same grid as the firmware's B31 home: face from row 56, name at 160,
-  // one state picture at 204, key tabs beside the physical keys.
+  // The B31 grid from paper.h: subject rows 54-150, name at 160, and one
+  // 16 x 12 state glyph at three dots in rows 200-236.
+  const faceTop = 54, nameY = 160, slotY = 200;
   function drawPortrait(name) {
-    const face = ["Dad", "Mom"].indexOf(name);
+    const face = ["Dad", "Mom", "Ask"].indexOf(name);
     ctx.fillStyle = dark;
-    if (face >= 0 && faces) {
-      for (let y = 0; y < 32; y++) {
-        const bits = faces.getUint32((face * 32 + y) * 4, true);
-        for (let x = 0; x < 32; x++)
-          if (bits & (0x80000000 >>> x)) ctx.fillRect((width - 96) / 2 + 3 * x, 56 + 3 * y, 3, 3);
-      }
-      return true;
+    if (face < 0 || !faces) return false;
+    for (let y = 0; y < 32; y++) {
+      const bits = faces.getUint32((face * 32 + y) * 4, true);
+      for (let x = 0; x < 32; x++)
+        if (bits & (0x80000000 >>> x)) ctx.fillRect((width - 96) / 2 + 3 * x, faceTop + 3 * y, 3, 3);
     }
-    return drawIcon(name, (width - 96) / 2, 57, false, 6);
+    return true;
   }
   fetch("paper-font.bin")
     .then(async (r) => {
@@ -540,31 +537,26 @@ const radio3d = (() => {
       if (key === lastFrame) return;
       lastFrame = key;
       background();
-      // Pictures, not words: the face and name of who it is with, one picture
-      // for what is happening, and solid tabs beside the keys to press now.
-      ctx.fillStyle = dark;
+      // The same structure as every firmware screen: who, their name, and one
+      // state glyph or a progress bar of the same height. No words to read.
       if (op.portrait) {
         drawPortrait(op.portrait);
         const style = measure(op.portrait, 2) <= contentWidth ? 2 : 1;
-        write(op.portrait, (width - measure(op.portrait, style)) / 2, 160, style);
+        write(op.portrait, (width - measure(op.portrait, style)) / 2, nameY, style);
       }
-      const stateY = 204;
       ctx.fillStyle = dark;
       if (op.transfer) {
-        const left = (width - 98) / 2;
+        // Ten segments, 12 units tall like the glyphs, filling as it sends.
+        const left = (width - 78) / 2;
         for (let i = 0; i < 10; i++) {
           ctx.fillStyle = dark;
-          ctx.fillRect(left + i * 10, stateY + 6, 8, 16);
+          ctx.fillRect(left + i * 8, slotY + 12, 6, 12);
           if (i >= segment) {
             ctx.fillStyle = light;
-            ctx.fillRect(left + i * 10 + 1, stateY + 7, 6, 14);
+            ctx.fillRect(left + i * 8 + 1, slotY + 13, 4, 10);
           }
         }
-      } else if (op.wave) {
-        [6, 16, 10, 24, 14, 20, 8].forEach((h, i) =>
-          ctx.fillRect((width - 65) / 2 + i * 10, stateY + 14 - h / 2, 5, h));
-      } else if (op.picture) drawIcon(op.picture, (width - 16) / 2, stateY + 6);
-      for (const [icon, key, active] of op.keys || []) keyTab(icon, key, active);
+      } else if (op.picture) drawIcon(op.picture, (width - 48) / 2, slotY, false, 3);
       spoken.textContent = [op.title, value, op.caption]
         .filter(Boolean)
         .join(" ");
@@ -684,19 +676,6 @@ const radio3d = (() => {
       (page === "Menu" ? "" : pageTitle(page) + ". ") + (entries[index]?.[0] || info) +
       (readings.length ? ". " + readings.join(". ") : "");
     panel.submit(frame());
-  }
-  // Rows of the physical keys beside the panel, from the B31 CAD.
-  const keyRows = { talk: 68, up: 126, select: 162, down: 197 };
-  // A plain glyph beside an available key, a solid tab beside the key to
-  // press now. Matches keyGlyph() in paper.h.
-  function keyTab(icon, key, active) {
-    const row = keyRows[key];
-    ctx.fillStyle = dark;
-    if (active) {
-      ctx.fillRect(inset + 1, row - 11, 20, 22);
-      ctx.fillRect(inset, row - 10, 22, 20);
-    }
-    drawIcon(icon, inset + 3, row - 8, active);
   }
   function drawIcon(name, x, y, inverse = false, scale = 1) {
     const mark = iconNames.indexOf(name);
