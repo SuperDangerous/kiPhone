@@ -1,4 +1,4 @@
-<p align="center"><img src="site/assets/handset.webp" width="520" alt="The kiPhone handset: a blue phone with an e-paper screen showing a new message from Mom, with the keys to press, and four keys on its side"></p>
+<p align="center"><img src="site/assets/handset.webp" width="520" alt="The kiPhone handset: a blue phone with an e-paper screen showing Mom's face with a new-message envelope, and four keys on its side"></p>
 
 <h1 align="center"><img src="site/assets/brand/logo.svg" height="56" alt="kiPhone"></h1>
 

@@ -21,6 +21,15 @@ static String host, token, apn, pem;
 static unsigned port;
 static Preferences prefs;
 static bool configured = false;
+// The clock on the status bar: local minutes since midnight from the modem's
+// network time, carried forward by millis() between relay sessions.
+static std::atomic<int> clockBase{-1};
+static std::atomic<uint32_t> clockAt{0};
+inline int minutes() {
+  const int base = clockBase.load();
+  if (base < 0) return -1;
+  return int((base + (millis() - clockAt.load()) / 60000) % 1440);
+}
 inline void configure() {
   File file = LittleFS.open("/wan.cfg");
   if (!file)
@@ -223,6 +232,8 @@ inline void step() {
                             &zone) ||
       year < 2025 || year > 2099)
     return;
+  clockAt = millis() - uint32_t(second) * 1000;
+  clockBase = hour * 60 + minute;
   struct tm tm = {};
   tm.tm_year = year - 1900;
   tm.tm_mon = month - 1;
