@@ -25,6 +25,11 @@ String channelNew[3], channelHeard[3];
 navigation::Reader navReader;
 #endif
 int replyTarget = -1;
+#ifdef KIPHONE_B31
+// The home screen is a ring of cards: Ask, Mom, Dad, Messages, Tools.
+int card = Paper::CardAsk;
+bool cardCue = false; // Say the card's name once Up or Down lands on it.
+#endif
 bool bufferTalk = false;
 int16_t preRoll[2880];
 size_t preCount = 0;
@@ -420,6 +425,39 @@ size_t visibleFiles() {
   if (menuFiles.size() <= 5) return menuFiles.size();
   return std::min<size_t>(4, menuFiles.size() - firstFile);
 }
+#ifdef KIPHONE_B31
+// Lists have no Back row: Talk always goes home.
+size_t entryCount() {
+  if (page == Page::Device || menuFiles.empty()) return 1;
+  return visibleFiles() + (menuFiles.size() > 5 ? 1 : 0);
+}
+void chooseEntry() {
+  if (page == Page::Device) {
+    if (device::reports) device::setSearch(device::screen.phase != pocket::GpsPhase::Searching);
+    else device::screen.phase = pocket::GpsPhase::Unavailable;
+    return;
+  }
+  if (menuFiles.empty()) return;
+  if (choice == visibleFiles()) {
+    firstFile += visibleFiles();
+    if (firstFile == menuFiles.size()) firstFile = 0;
+    choice = 0;
+    return;
+  }
+  const String selected = menuFiles[firstFile + choice];
+  // Play it on its sender's card, so the face on the screen matches the voice.
+  const int sender = selected.length() >= 5 ? selected[selected.length()-5] - '0' : -1;
+  if (sender >= 0 && sender < 3) {
+    replyTarget = -1;
+    radio.target = static_cast<Target>(sender);
+    card = Paper::cardOf(radio.target);
+    prefs.putUChar("target", radio.target);
+  }
+  openPage(Page::Home);
+  if (LittleFS.exists(selected)) playFile(selected);
+  else feedback("Already sent");
+}
+#else
 size_t entryCount() {
 #ifdef KIPHONE_B31
   if (page == Page::Device) return 2;
@@ -457,6 +495,7 @@ void chooseEntry() {
     else feedback("Already sent");
   }
 }
+#endif
 void menuFrame(MenuFrame &frame) {
   if (page == Page::Home) return;
   snprintf(frame.title,sizeof(frame.title),"%s",pages[static_cast<unsigned>(page)]);
@@ -490,23 +529,35 @@ void menuFrame(MenuFrame &frame) {
     const int mib = device::cardMiB.load();
     if (mib > 0) snprintf(value, sizeof(value), "SD: %d MiB", mib);
     row(mib > 0 ? value : mib < 0 ? "Checking SD" : "No readable SD", MenuIcon::None);
-    frame.selected = choice ? frame.count : 0;
+    frame.selected = 0;
 #endif
   } else if (menuFiles.empty()) {
     row(page == Page::Inbox ? "No messages yet" : "Nothing sent yet", MenuIcon::None);
+#ifdef KIPHONE_B31
+    frame.selected = 0;
+#else
     frame.selected = 1;
+#endif
   } else {
     for (size_t i=0; i<visibleFiles(); ++i) {
       const String &name = menuFiles[firstFile+i];
       const char t = name[name.length()-5];
       char label[24];
+#ifdef KIPHONE_B31
+      // The face says who; a small envelope marks what nobody has heard yet.
+      snprintf(label,sizeof(label),"%s",t=='0' ? "Dad" : t=='1' ? "Mom" : "Ask");
+      frame.fresh[frame.count] = name.startsWith("/i");
+#else
       snprintf(label,sizeof(label),"%u %s",unsigned(firstFile+i+1),
                t=='0' ? "Dad" : t=='1' ? "Mom" : "Ask");
+#endif
       row(label, t=='0' ? MenuIcon::Dad : t=='1' ? MenuIcon::Mom : MenuIcon::Ask);
     }
     if (menuFiles.size()>5) row("More",MenuIcon::More);
   }
+#ifndef KIPHONE_B31
   row("Back", MenuIcon::Back);
+#endif
 }
 uint32_t cueAt=0;
 void menuCue(int t,int p) {
@@ -516,11 +567,24 @@ void menuCue(int t,int p) {
   }
   if (!cueAt || int32_t(millis()-cueAt)<0 || talk.stable || play.stable) return;
   cueAt=0;
-  if (page==Page::Home || !fsOK || !board::audioOK || recording || playing) return;
-  MenuFrame frame={};menuFrame(frame);
-  if(frame.selected>=frame.count) return;
+  if (!fsOK || !board::audioOK || recording || playing) return;
+  String name;
+#ifdef KIPHONE_B31
+  if (page==Page::Home) {
+    if (!cardCue) return;
+    cardCue=false;
+    name=Paper::cardName(card);
+  } else
+#else
+  if (page==Page::Home) return;
+#endif
+  {
+    MenuFrame frame={};menuFrame(frame);
+    if(frame.selected>=frame.count) return;
+    name=frame.rows[frame.selected];
+  }
   const char *names[]={"dad","mom","ask","messages","sent","back","more","tools","where-am-i","stop-looking"};
-  String name=frame.rows[frame.selected];name.toLowerCase();name.replace(' ','-');name.replace("?","");
+  name.toLowerCase();name.replace(' ','-');name.replace("?","");
   for(auto cue:names) {
     if(name==cue && LittleFS.exists("/cues/"+name+".wav")) {
       playFile("/cues/"+name+".wav");radio.mode=Ready;return;
@@ -533,23 +597,39 @@ void buttons(int talkEdge, navigation::Key key) {
   static bool releasedSinceBoot = false;
   const auto now = millis();
   if (!talk.raw && !talk.stable && now-talk.changed >= 30) releasedSinceBoot = true;
+  if (talkEdge >= 0) cardCue = false;
   if (talkEdge == 1 && releasedSinceBoot) {
+    // Talk always talks or goes home. On Messages and Tools there is nobody to talk to.
     if (page != Page::Home) {
       replyTarget = -1;
       openPage(Page::Home);
-    } else effect(radio.talk(true,now));
+    } else if (card < Paper::CardMessages) effect(radio.talk(true,now));
     return;
   }
   if (talkEdge == 0) effect(radio.talk(false,now));
   if (talk.raw || talk.stable || radio.mode == Recording) return;
   if (key == navigation::Key::Up || key == navigation::Key::Down) {
     if (radio.mode == Listening) { radio.mode = Ready; stopSound(); }
-    if (page == Page::Home) openPage(Page::Menu);
-    const auto count = entryCount();
-    choice = (choice + (key == navigation::Key::Up ? count-1 : 1)) % count;
+    const bool up = key == navigation::Key::Up;
+    if (page == Page::Home) {
+      // Up and Down step around the ring of cards; a person's card is also the target.
+      card = (card + (up ? Paper::cardCount - 1 : 1)) % Paper::cardCount;
+      replyTarget = -1;
+      cardCue = true;
+      if (card < Paper::CardMessages) {
+        radio.target = destinations[card];
+        prefs.putUChar("target", radio.target);
+      }
+    } else {
+      const auto count = entryCount();
+      choice = (choice + (up ? count-1 : 1)) % count;
+    }
   } else if (key == navigation::Key::Select) {
+    cardCue = false;
     if (page != Page::Home) chooseEntry();
     else if (radio.mode == Listening) { radio.mode = Ready; stopSound(); }
+    else if (card == Paper::CardMessages) openPage(Page::Inbox);
+    else if (card == Paper::CardTools) openPage(Page::Device);
     else {
       const int channel = replyTarget >= 0 ? replyTarget : int(radio.target);
       const String &file = channelNew[channel].length() ? channelNew[channel] : channelHeard[channel];
@@ -615,6 +695,7 @@ void screen() {
   s.clock = -1;
 #endif
 #ifdef KIPHONE_B31
+  s.card = page == Page::Home ? card : -1;
   s.gps = device::screen.phase == pocket::GpsPhase::Fixed ? 2 : 0;
 #endif
   // Four coarse steps: each one is a partial e-ink refresh, so no more than four.
@@ -645,6 +726,9 @@ void setup() {
   Serial.begin(115200);
   prefs.begin("pocket-radio", false);
   radio.target = (Target)(prefs.getUChar("target", destinations[0]) % 3);
+#ifdef KIPHONE_B31
+  card = Paper::cardOf(radio.target);
+#endif
   fsOK = LittleFS.begin(false);
   if (fsOK) {
     LittleFS.remove("/record.tmp");

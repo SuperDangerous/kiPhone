@@ -45,11 +45,31 @@ void radio_restore(int power, int target) {
 extern "C" int radio_paper_bytes() { return sizeof(pocket::Paper::bits); }
 extern "C" const uint8_t *radio_paper(int link, int queued, int unread,
                                       const char *msg, const char *sender, int signalBars, int batteryBars, int reply,
-                                      int clock, int gps, int progress) {
+                                      int clock, int gps, int progress, int card) {
   static pocket::Paper p;
   auto display=h;
   if (reply==0 || reply==1) display.target=static_cast<pocket::Target>(reply);
-  p.draw(display, link, queued, unread, msg, sender, signalBars, batteryBars, reply>=0, clock, gps, progress);
+  p.draw(display, link, queued, unread, msg, sender, signalBars, batteryBars, reply>=0, clock, gps, progress, card);
+  return p.bits;
+}
+// A B31 list page. Rows are separated by newlines; icons holds one digit per
+// row (a MenuIcon value, or '-' for none) and fresh a '1' for each unheard row.
+extern "C" const uint8_t *radio_list_paper(const char *title, const char *rows, const char *icons,
+                                           const char *fresh, int selected, int unread, int clock, int gps) {
+  static pocket::Paper p;
+  pocket::MenuFrame frame = {};
+  snprintf(frame.title, sizeof frame.title, "%s", title);
+  for (const char *row = rows; *row && frame.count < pocket::MenuFrame::capacity; ++frame.count) {
+    const char *end = strchr(row, '\n');
+    const int n = end ? int(end - row) : int(strlen(row));
+    snprintf(frame.rows[frame.count], sizeof frame.rows[0], "%.*s", n, row);
+    const char icon = icons[frame.count];
+    frame.icons[frame.count] = icon >= '0' && icon <= '9' ? static_cast<pocket::MenuIcon>(icon - '0') : pocket::MenuIcon::None;
+    frame.fresh[frame.count] = fresh[frame.count] == '1';
+    row = end ? end + 1 : row + n;
+  }
+  frame.selected = selected;
+  p.drawMenu(frame, 2, 4, 3, unread > 0, clock, gps);
   return p.bits;
 }
 #endif

@@ -189,12 +189,13 @@ function press(key) {
   held.add(key); radio3d.motion(key,true);
   if (key === "talk") {
     if (radio3d.menu()) { radio3d.open(); tell("Back home."); }
+    else if (radio3d.away()) tell("Talk works on a face. Press Up or Down to find Mom, Dad or Ask.");
     else startCapture();
     return;
   }
   if (capture || transfer) return;
   if (key === "select") {
-    if (radio3d.menu()) radio3d.select();
+    if (radio3d.menu() || radio3d.away()) radio3d.select();
     else if (playback) stopPlayback();
     else {
       const incoming = state.notes.filter(n => n.dir === "in" && n.who === (state.replyTo || state.target));
@@ -205,7 +206,7 @@ function press(key) {
   stopPlayback();
   const dir = key === "up" ? -1 : 1;
   if (radio3d.menu()) radio3d.next(dir);
-  else radio3d.open(dir);
+  else radio3d.step(dir);
 }
 function release(key, cancel = false) {
   if (!held.delete(key)) return;

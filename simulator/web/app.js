@@ -511,7 +511,7 @@ function navigate(key) {
   navQueue = navQueue.then(async () => {
     if (generation !== keyGeneration || !state || state.mode === "Off" || capture) return;
     if (key === "select") {
-      if (radio3d.menu()) await radio3d.select();
+      if (radio3d.menu() || radio3d.away()) await radio3d.select();
       else await api("select-play");
       return;
     }
@@ -519,7 +519,7 @@ function navigate(key) {
     if (radio3d.menu()) radio3d.next(direction);
     else {
       if (state.playing) await api("stop-playback", {id:state.playing});
-      if (generation === keyGeneration) radio3d.open(direction);
+      if (generation === keyGeneration) await radio3d.step(direction);
     }
   }).catch(error => tell(error.message)).finally(() => { navPending--; });
 }
@@ -539,6 +539,7 @@ document.addEventListener("keydown", event => {
   }
   if (key === "talk") {
     if (radio3d.menu()) radio3d.open();
+    else if (radio3d.away()) tell("Talk works on a face. Press Up or Down to find Mom, Dad or Ask.");
     else if (!navPending) begin($("script").value.trim());
   } else if (!ignoreNavigation) {
     // Match the ladder's stable press. A held key advances exactly once.

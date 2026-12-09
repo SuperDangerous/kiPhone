@@ -189,8 +189,7 @@ const radio3d = (() => {
     entries = [],
     signature = "",
     lastFrame = "";
-  let textPage = 0;
-  let listPage = 0, openingStep = 0;
+  let listPage = 0;
   let symbols;
   const iconNames = [
     "Dad",
@@ -226,7 +225,7 @@ const radio3d = (() => {
     .then(async (response) => {
       if (!response.ok) return;
       const data = await response.arrayBuffer();
-      if (data.byteLength === 3 * 32 * 4) {
+      if (data.byteLength === 5 * 32 * 4) {
         faces = new DataView(data);
         lastFrame = "";
         draw();
@@ -333,26 +332,6 @@ const radio3d = (() => {
       value = value.slice(0, -1);
     return value + "...";
   }
-  function wrap(value, max = contentWidth) {
-    let line = "";
-    const result = [];
-    for (const word of printable(value).split(/\s+/)) {
-      const candidate = line ? line + " " + word : word;
-      if (line && measure(candidate, 0) > max) {
-        result.push(line);
-        line = "";
-      }
-      for (const c of line ? " " + word : word) {
-        if (line && measure(line + c, 0) > max) {
-          result.push(line);
-          line = "";
-        }
-        line += c;
-      }
-    }
-    if (line) result.push(line);
-    return result;
-  }
   let cueTimer, gpsTimer;
   let gpsPhase = "off";
   function resetGps() {
@@ -372,32 +351,62 @@ const radio3d = (() => {
     clearTimeout(cueTimer);
     if (window.speechSynthesis?.speaking) window.speechSynthesis.cancel();
   }
-  function announceSelection() {
+  function announceSelection(text) {
     silenceCue();
-    if (!page || !window.speechSynthesis) return;
-    const selected=entries[index];
-    if (!selected) return;
-    const text=selected[0].split(" / ")[0];
-    cueTimer=setTimeout(() => {
-      if (!document.hidden && page && entries[index]?.[0]===selected[0] && state.mode==="Ready") {
-        const line=new SpeechSynthesisUtterance(text);
-        const voice = window.speechSynthesis.getVoices().find(v => v.localService && v.lang.startsWith("en"));
-        if (!voice) return;
-        line.voice=voice; line.lang=voice.lang; line.rate=0.94;
-        window.speechSynthesis.speak(line);
-      }
-    },450);
+    if (!window.speechSynthesis) return;
+    if (text === undefined) {
+      if (!page) return;
+      const selected = entries[index];
+      if (!selected || selected[2] === "None") return;
+      text = selected[0];
+    }
+    const said = text;
+    cueTimer = setTimeout(() => {
+      if (document.hidden || state.mode !== "Ready") return;
+      const now = page ? entries[index]?.[0] : (away || state.target);
+      if (now !== said) return;
+      const voice = window.speechSynthesis.getVoices().find(v => v.localService && v.lang.startsWith("en"));
+      if (!voice) return;
+      const line = new SpeechSynthesisUtterance(said);
+      line.voice = voice; line.lang = voice.lang; line.rate = 0.94;
+      window.speechSynthesis.speak(line);
+    }, 450);
   }
   window.addEventListener("blur",silenceCue);
   document.addEventListener("keydown",silenceCue);
-  function go(name, focus = 0, step = 0) {
+  // The home screen is a ring of five cards, as in paper.h. A person's card is
+  // the firmware's own frame; Messages and Tools are drawn here on the same grid.
+  const ring = ["Ask", "Mom", "Dad", "Messages", "Tools"];
+  const people = ["Ask", "Mom", "Dad"];
+  let away = null; // "Messages" or "Tools" while one of those cards shows.
+  const marksY = 249, markH = 6, markGap = 5;
+  function marks(at) {
+    ctx.fillStyle = dark;
+    let x = (width - (3 * markH + (ring.length - 1) * (markH + markGap))) / 2;
+    for (let i = 0; i < ring.length; i++) {
+      const w = i === at ? 3 * markH : markH;
+      ctx.fillRect(x + 1, marksY, w - 2, markH);
+      ctx.fillRect(x, marksY + 1, w, markH - 2);
+      x += w + markGap;
+    }
+  }
+  function drawPicture(name, x, y, scale, ink = true) {
+    const picture = ["Dad", "Mom", "Ask", "Messages", "Tools"].indexOf(name);
+    if (picture < 0 || !faces) return false;
+    ctx.fillStyle = ink ? dark : light;
+    for (let r = 0; r < 32; r++) {
+      const bits = faces.getUint32((picture * 32 + r) * 4, true);
+      for (let c = 0; c < 32; c++)
+        if (bits & (0x80000000 >>> c)) ctx.fillRect(x + scale * c, y + scale * r, scale, scale);
+    }
+    return true;
+  }
+  function go(name, focus = 0) {
     if (page === "Device") resetGps();
     page = name;
     entries = [];
     index = focus;
-    openingStep = step;
     listPage = 0;
-    textPage = 0;
     signature = lastFrame = "";
     draw();
     announceSelection();
@@ -406,121 +415,85 @@ const radio3d = (() => {
     if (state.replyTo) await api("back-home");
     go("");
   }
-  // Internal page keys stay stable; children see friendlier names.
-  const pageTitle = (key) => ({ Inbox: "Messages", Outbox: "Sent", Device: "Tools", Message: "Message" })[key] || key;
+  // Up and Down step around the ring. Landing on a person also makes them the target.
+  async function step(dir) {
+    if (state?.mode === "Off") return;
+    window.focusPaper();
+    const at = ring.indexOf(away || state.target);
+    const next = ring[(at + dir + ring.length) % ring.length];
+    if (people.includes(next)) {
+      away = null;
+      await api("target", { who: next });
+    } else {
+      away = next;
+      if (state.replyTo) await api("back-home");
+    }
+    lastFrame = "";
+    draw();
+    announceSelection(next);
+  }
+  const pageTitle = (key) => ({ Inbox: "Messages", Device: "Tools" })[key] || key;
   function options() {
-    if (page === "Menu") {
-      const choices = ["Ask", "Mom", "Dad"].map((who) => [
-        who,
-        async () => {
-          await api("target", { who });
-          go("");
-        },
-        who,
-      ]);
+    if (page === "Device") {
+      const rows = [];
+      const failed = state.notes.find((n) => n.dir === "out" && n.state === "failed");
       if (upload && !uploading)
-        choices.unshift(
-          [
-            "Try sending again",
-            async () => {
-              go("");
-              await sendDraft(true);
-            },
-            "Retry",
-          ],
-          [
-            "Delete recording",
-            () => {
-              discardDraft();
-              go("");
-            },
-            "Discard",
-          ],
+        rows.push(
+          ["Try sending again", async () => { go(""); await sendDraft(true); }, "Retry"],
+          ["Delete recording", () => { discardDraft(); go(""); }, "Discard"],
         );
-      return choices.concat([
-        ["Messages", () => go("Inbox"), "Inbox"],
-        ["Sent", () => go("Outbox"), "Outbox"],
-        ["Tools", () => go("Device"), "Device"],
+      else if (failed)
+        rows.push(["Try sending again", async () => { await api("retry", { id: failed.id }); go(""); }, "Retry"]);
+      rows.push([gpsPhase === "searching" ? "Stop looking" : "Where am I?", toggleGps, "None", "locate"]);
+      return rows;
+    }
+    if (page === "Inbox") {
+      const incoming = state.notes.filter((n) => n.dir === "in" && n.state === "delivered");
+      if (!incoming.length) return [["No messages yet", () => {}, "None"]];
+      // The face says who; a small envelope marks what nobody has heard yet.
+      return incoming.map((n) => [
+        n.who,
+        async () => {
+          away = null;
+          go("");
+          if (people.includes(n.who) && n.who !== state.target) await api("target", { who: n.who });
+          await api("listen", { id: n.id });
+        },
+        n.who,
+        n.id,
+        !n.heard,
       ]);
-    }
-    if (page === "Device") return [[gpsPhase === "searching" ? "Stop looking" : "Where am I?", toggleGps, "Device", "locate"]];
-    if (page === "Inbox" || page === "Outbox") {
-      return state.notes
-        .filter((n) => n.dir === (page === "Inbox" ? "in" : "out"))
-        .map((n) => [
-          (n.who) +
-            " / " +
-            (n.body || "Voice message"),
-          () => {
-            detail = n;
-            go("Message");
-          },
-          n.who,
-          n.id,
-        ]);
-    }
-    if (page === "Message") {
-      const note = state.notes.find((n) => n.id === detail.id) || detail;
-      const actions = [];
-      if ((note.dir === "in" || note.localPlayback) && note.state === "delivered")
-        actions.push([
-          "Listen",
-          async () => {
-            await api("listen", { id: note.id });
-            go("");
-          },
-        ]);
-      if (note.state === "failed")
-        actions.push([
-          "Retry",
-          async () => {
-            await api("retry", { id: note.id });
-            go(note.dir === "in" ? "Inbox" : "Outbox");
-          },
-        ]);
-      return actions;
     }
     return [];
   }
-  function infoText(count) {
-    if (page === "Message") {
-      const note = state.notes.find((n) => n.id === detail.id) || detail;
-      const receipt =
-        note.state === "failed"
-          ? "Didn't send. Try again."
-          : note.dir === "out"
-            ? note.state === "delivered"
-              ? note.providerAccepted
-                ? "Sent."
-                : "Delivered."
-              : "Sending soon."
-            : note.state === "delivered"
-              ? "Received."
-              : "Waiting for signal.";
-      return receipt + " " + (note.body || "Voice message");
+  function hints() {
+    const set = (id, text) => { document.querySelector(id).textContent = text; };
+    if (page) {
+      set("#hintTalk", "Go back home.");
+      set("#hintNav", "Move up or down the list.");
+      set("#hintSelect", page === "Inbox" ? "Play the highlighted message." : "Use the highlighted row.");
+    } else if (away) {
+      set("#hintTalk", "Find a face first, then talk.");
+      set("#hintNav", "Step to the next picture.");
+      set("#hintSelect", away === "Messages" ? "Open every message." : "Open the grown-up tools.");
+    } else {
+      set("#hintTalk", "Hold to talk. Let go to send.");
+      set("#hintNav", "Step to the next picture.");
+      set("#hintSelect", "Play or stop a message.");
     }
-    if (page === "Inbox" && count === 0) return "No messages yet";
-    if (page === "Outbox" && count === 0) return "Nothing sent yet";
-    return "";
   }
   function draw() {
     if (typeof state === "undefined" || !state) return;
-    if (!fonts && page) return;
+    if (!fonts && (page || away)) return;
     const on = state.mode !== "Off";
-    if (!on) { resetGps(); page = ""; }
+    if (!on) { resetGps(); page = ""; away = null; }
     if (on) panel.power(true);
     document.body.dataset.menu = page ? "open" : "closed";
-    document.querySelector("#hintTalk").textContent = page
-      ? "Go back home."
-      : "Hold to talk. Let go to send.";
-    document.querySelector("#hintSelect").textContent = page
-      ? "Pick the highlighted picture."
-      : "Play or stop a message.";
-    document.querySelector("#hintNav").textContent = page
-      ? "Move up or down the list."
-      : "Find Mom, Dad or Ask.";
+    document.body.dataset.card = page ? pageTitle(page) : away || state.target;
+    hints();
     const op = !page && on ? handsetActivity() : null;
     if (op) {
+      away = null;
       const segment = op.transfer
         ? Math.min(10, Math.floor((10 * op.done) / op.total))
         : null;
@@ -549,7 +522,7 @@ const radio3d = (() => {
       lastFrame = key;
       background();
       // The same structure as every firmware screen: who, their name, and one
-      // state glyph or a progress bar of the same height. No words to read.
+      // state glyph, with four steps on the bottom row. No words to read.
       if (op.portrait) {
         drawPortrait(op.portrait);
         const style = measure(op.portrait, 2) <= contentWidth ? 2 : 1;
@@ -571,10 +544,24 @@ const radio3d = (() => {
             ctx.fillRect(x + 2, stepsY + 2, 4, 4);
           }
         }
-      }
+      } else if (people.includes(op.portrait)) marks(ring.indexOf(op.portrait));
       spoken.textContent = [op.title, value, op.caption]
         .filter(Boolean)
         .join(" ");
+      panel.submit(frame());
+      return;
+    }
+    if (!page && away && on) {
+      const unread = state.notes.some((n) => n.dir === "in" && n.state === "delivered" && !n.heard);
+      const key = JSON.stringify(["card", away, unread, Boolean(faces), Boolean(symbols), state.paper.slice(0, 7200)]);
+      if (key === lastFrame) return;
+      lastFrame = key;
+      background();
+      drawPicture(away, (width - 96) / 2, faceTop, 3);
+      write(away, (width - measure(away, 2)) / 2, nameY, 2);
+      if (away === "Messages" && unread) drawIcon("Mail", (width - 48) / 2, slotY, false, 3);
+      marks(ring.indexOf(away));
+      spoken.textContent = away + (away === "Messages" && unread ? ". New message" : "");
       panel.submit(frame());
       return;
     }
@@ -592,29 +579,18 @@ const radio3d = (() => {
       else panel.power(false, frame());
       return;
     }
-    // Keep the highlighted action stable if a note arrives while the menu is open.
+    // Keep the highlighted row stable if a note arrives while the list is open.
     const keyOf = (row) => row?.[3] ?? row?.[0];
     const focused = keyOf(entries[index]);
     const items = options();
-    const info = infoText(items.length),
-      lines = wrap(info),
-      pageSize = 3;
-    if (lines.length > pageSize)
-      items.unshift([
-        "More text",
-        () => {
-          textPage = (textPage + 1) % Math.ceil(lines.length / pageSize);
-          draw();
-        },
-        "More",
-      ]);
-    const shownLines = lines.slice(
-      textPage * pageSize,
-      (textPage + 1) * pageSize,
-    );
-    const top = page === "Menu" ? 46 : 72;
-    const firstRow = top + shownLines.length * 19 + (shownLines.length ? 4 : 0);
-    const slots = Math.min(page === "Menu" ? 6 : 5, Math.floor((height - 38 - firstRow - 22) / 31) + 1);
+    let readings = [];
+    if (page === "Device") {
+      readings = gpsPhase === "fixed" ? ["3D fix (demo)", "Lat 48.85837", "Lon 2.29448"] :
+        [gpsPhase === "searching" ? "Finding satellites" : "GPS off"];
+      readings.push("No readable SD");
+    }
+    // Five rows fit, as in listB31; a longer list pages with More.
+    const slots = 5 - Math.min(readings.length, 5 - items.length);
     if (items.length > slots) {
       const perPage = slots - 1,
         pages = Math.ceil(items.length / perPage);
@@ -628,67 +604,55 @@ const radio3d = (() => {
           index = 0;
           draw();
         },
+        "More",
       ]);
     } else entries = items;
-    entries.push(["Back", back]);
     const retained = entries.findIndex((row) => keyOf(row) === focused);
     index = retained >= 0 ? retained : Math.min(index, entries.length - 1);
-    if (openingStep) {
-      index = (index + openingStep + entries.length) % entries.length;
-      openingStep = 0;
-    }
     const sig = JSON.stringify([
       page,
       index,
-      info,
-      textPage,
       gpsPhase,
       listPage,
       Boolean(symbols),
-      entries.map((e) => e[0]),
+      Boolean(faces),
+      entries.map((e) => [e[0], e[4]]),
       Boolean(fonts),
       state.paper.slice(0, 7200), // First 90 native pixel rows contain the status strip.
     ]);
     if (signature === sig) return;
     signature = sig;
     background();
-    const titleStyle =
-      [2, 1, 0].find((style) => measure(pageTitle(page), style) <= contentWidth) ?? 0;
-    if (page !== "Menu")
-      write(fit(pageTitle(page), contentWidth, titleStyle), inset, 38, titleStyle);
-    let y = top;
-    for (const line of shownLines) {
-      write(line, inset, y);
-      y += 19;
-    }
-    entries.forEach(([label, , symbol = label], i) => {
-      const active = i === index;
-      const row = symbol === "Back" ? height - 34 : firstRow + i * 31;
-      if (active) {
+    write(fit(pageTitle(page), contentWidth, 2), inset, 34, 2);
+    const listTop = 66, listStep = 37, rowH = 32;
+    const rows = entries.map((e) => [e[0], e[2] ?? e[0], e[4]]).concat(readings.map((r) => [r, "None", false, true]));
+    rows.forEach(([label, symbol, fresh, reading], i) => {
+      const y = listTop + listStep * i;
+      const chosen = !reading && i === index;
+      if (chosen) {
         ctx.fillStyle = dark;
-        ctx.fillRect(inset, row - 2, contentWidth, 24);
+        ctx.fillRect(inset, y, contentWidth, rowH);
+        ctx.fillStyle = light;
+        for (const [cx, cy] of [[inset, y], [inset + contentWidth - 1, y], [inset, y + rowH - 1], [inset + contentWidth - 1, y + rowH - 1]])
+          ctx.fillRect(cx, cy, 1, 1);
       }
-      const left = inset + 3;
-      if (!drawIcon(symbol, left, row + 2, active) && symbol === "Back") {
-        ctx.fillRect(left + 2, row + 9, 13, 3);
-        for (let d = 0; d < 6; d++) {
-          ctx.fillRect(left + 2 + d, row + 9 - d, 3, 2);
-          ctx.fillRect(left + 2 + d, row + 10 + d, 3, 2);
+      let text = inset + 6;
+      if (people.includes(symbol)) {
+        if (chosen) {
+          ctx.fillStyle = light;
+          ctx.fillRect(inset + 3, y + 2, 34, 28);
+          ctx.fillRect(inset + 4, y + 1, 32, 30);
         }
-      }
-      const room = contentWidth - 27;
+        drawPicture(symbol, inset + 4, y, 1);
+        text = inset + 44;
+      } else if (symbol !== "None" && drawIcon(symbol, inset + 12, y + 8, chosen)) text = inset + 44;
+      const room = width - inset - text - (fresh ? 28 : 3);
       const style = measure(label, 1) <= room ? 1 : 0;
-      write(fit(label, room, style), inset + 24, row - 2, style, active, 24);
+      write(fit(label, room, style), text, y, style, chosen, rowH);
+      if (fresh) drawIcon("Mail", width - inset - 22, y + 10, chosen);
     });
-    let readings = [];
-    if (page === "Device") {
-      readings = gpsPhase === "fixed" ? ["3D fix (demo)", "Lat 48.85837", "Lon 2.29448"] :
-        [gpsPhase === "searching" ? "Finding satellites" : "GPS off"];
-      readings.push("No readable SD");
-      readings.forEach((value, i) => write(fit(value, contentWidth - 3, 1), inset + 3, top + (i + 1) * 31, 1));
-    }
-    spoken.textContent =
-      (page === "Menu" ? "" : pageTitle(page) + ". ") + (entries[index]?.[0] || info) +
+    const chosenRow = entries[index];
+    spoken.textContent = pageTitle(page) + ". " + (chosenRow?.[0] || "") + (chosenRow?.[4] ? ", new" : "") +
       (readings.length ? ". " + readings.join(". ") : "");
     panel.submit(frame());
   }
@@ -729,6 +693,11 @@ const radio3d = (() => {
     ctx.putImageData(boardFrame(), 0, 0, 0, 0, ink.width, 30 * unit);
   }
   function choose(i = index) {
+    if (!page) {
+      if (away === "Messages") go("Inbox");
+      else if (away === "Tools") go("Device");
+      return Promise.resolve();
+    }
     if (entries[i])
       return Promise.resolve(entries[i][1]()).catch((e) => tell(e.message));
   }
@@ -737,25 +706,17 @@ const radio3d = (() => {
     index = (index + delta + entries.length) % entries.length;
     draw(); announceSelection();
   }
-  function open(step = 0) {
-    if (page) {
-      return back();
-    }
-    if (state?.mode === "Off") return;
-    window.focusPaper();
-    go(
-      "Menu",
-      upload && !uploading
-        ? 0
-        : Math.max(0, ["Ask", "Mom", "Dad"].indexOf(state.target)),
-      step,
-    );
+  // Talk from a list always goes home, to the card the list was opened from.
+  function open() {
+    if (page) return back();
   }
   document.body.dataset.model = "ready";
   return {
     screen: draw,
     open,
+    step,
     menu: () => Boolean(page),
+    away: () => Boolean(!page && away),
     next,
     select: choose,
     motion(key, down) {

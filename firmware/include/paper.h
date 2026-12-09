@@ -15,6 +15,7 @@ struct MenuFrame {
   char title[16];
   char rows[capacity][26];
   MenuIcon icons[capacity];
+  bool fresh[capacity]; // A message nobody has heard yet.
   uint8_t count, selected;
 };
 struct Paper {
@@ -159,6 +160,7 @@ struct Paper {
   void drawMenu(const MenuFrame &frame, uint8_t link, int signalBars, int batteryBars, bool unread, int clock = -1, int gps = 0) {
     memset(bits, 0, sizeof(bits));
     statusBar(link,signalBars,batteryBars,unread,clock,gps);
+    if (unit == 3) { listB31(frame); return; }
     const bool root = strcmp(frame.title,"Menu") == 0;
     if (!root) label(frame.title,38,2,inset);
     for (unsigned i = 0; i < frame.count && i < MenuFrame::capacity; ++i) {
@@ -199,8 +201,14 @@ struct Paper {
     }
   }
   // Home and menu portraits each have their own pixel grid.
+  // One of the five 32 x 32 card pictures, at any scale, in ink or knocked out.
+  void picture(unsigned which, int x, int y, int scale, bool ink = true) {
+    for (int r = 0; r < 32; ++r)
+      for (int c = 0; c < 32; ++c)
+        if (familyFaces[which][r] & (0x80000000u >> c)) rect(x + scale*c, y + scale*r, scale, scale, ink);
+  }
   void portrait(unsigned channel, int top = portraitTop) {
-    if (channel < 3) {
+    if (channel < 5) {
       for (int y = 0; y < 32; ++y)
         for (int x = 0; x < 32; ++x)
           if (familyFaces[channel][y] & (0x80000000u >> x))
@@ -214,12 +222,12 @@ struct Paper {
   }
   void draw(const Handset &h, uint8_t link, int queued, int unread,
             const char *notice, const char *sender, int signalBars, int batteryBars, bool replying=false,
-            int clock = -1, int gps = 0, int progress = -1) {
+            int clock = -1, int gps = 0, int progress = -1, int card = -1) {
     memset(bits, 0, sizeof(bits));
     // A sleeping screen keeps its ink for hours, so it shows no time.
     statusBar(link,signalBars,batteryBars,unread > 0,h.mode == Off ? -1 : clock,gps);
     if (unit == 3) {
-      drawB31(h, queued, unread, notice, sender, replying, progress);
+      drawB31(h, queued, unread, notice, sender, replying, progress, card);
       return;
     }
     if (h.mode == Off) {
@@ -268,14 +276,22 @@ struct Paper {
     else if (channelUnread) label("New message", layoutHeight-61, 1);
   }
   // B31 screens share one structure, top to bottom:
-  //   status bar  rows 11-23   signal, GPS | time | message, battery
-  //   subject     rows 54-150  who: Dad, Mom or Ask, 32 x 32 at three dots
-  //   name        row 160      the subject's name
+  //   status bar  rows 11-23   time | message, GPS, signal, battery
+  //   picture     rows 54-150  32 x 32 at three dots: Ask, Mom, Dad, Messages or Tools
+  //   name        row 160      the card's name
   //   state slot  rows 200-236 one 16 x 12 glyph at three dots, or nothing
-  //   steps       rows 248-256 four rings that fill a quarter at a time
-  // No words for the child to read and no key hints: the state glyph says
-  // what is happening, and a grown-up teaches the keys.
+  //   bottom row  rows 248-256 where you are in the ring, or how far along you are
+  // No words for the child to read and no key hints: the picture says who,
+  // the state glyph says what is happening, and a grown-up teaches the keys.
   static constexpr int faceTop = 54, nameY = 160, slotY = 200;
+  // The home screen is a ring of five cards that Up and Down step through.
+  enum Card : uint8_t { CardAsk, CardMom, CardDad, CardMessages, CardTools, cardCount };
+  static int cardOf(Target t) { return t == Ask ? CardAsk : t == Mom ? CardMom : CardDad; }
+  static const char *cardName(int card) {
+    static const char *names[] = {"Ask", "Mom", "Dad", "Messages", "Tools"};
+    return card >= 0 && card < cardCount ? names[card] : "";
+  }
+  static int cardPicture(int card) { return card == CardAsk ? 2 : card == CardMom ? 1 : card == CardDad ? 0 : card; }
   // Progress on e-ink moves in four steps, not a smooth bar: each step costs a
   // refresh, so four rings under the state glyph fill one quarter at a time.
   static constexpr int stepsY = 248;
@@ -286,14 +302,34 @@ struct Paper {
       if (i >= done) { rect(x + 2, stepsY + 2, 4, 4, false); } // A ring with a 2-unit wall.
     }
   }
+  // Where you are in the ring: five small marks on the same row as the steps,
+  // the current card a longer bar. It answers "is there more?" without arrows.
+  static constexpr int marksY = 249, markH = 6, markGap = 5;
+  void marks(int at) {
+    int x = (layoutWidth - (3 * markH + (cardCount - 1) * (markH + markGap))) / 2;
+    for (int i = 0; i < cardCount; ++i) {
+      const int w = i == at ? 3 * markH : markH;
+      rect(x + 1, marksY, w - 2, markH); rect(x, marksY + 1, w, markH - 2); // Rounded by one unit.
+      x += w + markGap;
+    }
+  }
   void drawB31(const Handset &h, int queued, int unread,
-               const char *notice, const char *sender, bool, int progress) {
+               const char *notice, const char *sender, bool, int progress, int card = -1) {
     if (h.mode == Off) {
       stamp(MenuIcon::Moon, (layoutWidth - 96) / 2, faceTop + 15, 6);
       return;
     }
+    if (card == CardMessages || card == CardTools) {
+      picture(card, (layoutWidth - 96) / 2, faceTop, 3);
+      label(cardName(card), nameY, 2);
+      // Messages carries the same envelope as a face when something is unheard.
+      if (card == CardMessages && unread) stamp(MenuIcon::Mail, (layoutWidth - 48) / 2, slotY, 3);
+      marks(card);
+      return;
+    }
     portrait(static_cast<unsigned>(h.target), faceTop);
     label(h.target == Ask ? "Ask" : targetName(h.target), nameY, 2);
+    const bool busy = h.mode == Recording || h.mode == Listening;
     if (notice && *notice && h.mode == Ready) { // Faults are for grown-ups, so they stay in words.
       const char *split = strstr(notice, ". ");
       if (split && split - notice < 24) {
@@ -304,6 +340,7 @@ struct Paper {
       } else {
         label(notice, slotY + 12, 0);
       }
+      marks(cardOf(h.target));
       return;
     }
     const bool here = unread && sender && *sender;
@@ -313,7 +350,38 @@ struct Paper {
                          : queued ? MenuIcon::Wait
                          : MenuIcon::None;
     if (state != MenuIcon::None) stamp(state, (layoutWidth - 48) / 2, slotY, 3);
-    if (progress >= 0 && (h.mode == Recording || h.mode == Listening)) steps(progress);
+    if (busy) { if (progress >= 0) steps(progress); }
+    else marks(cardOf(h.target));
+  }
+  // Lists (Messages and Tools) on B31: a title for grown-ups, then rows of
+  // 32-unit pictures, the same drawings as the cards at one dot per pixel.
+  // The chosen row is knocked out of a solid bar. Talk always goes home, so
+  // there is no Back row.
+  static constexpr int listTop = 66, listStep = 37, rowH = 32;
+  void listB31(const MenuFrame &frame) {
+    label(frame.title, 34, 2, inset);
+    for (unsigned i = 0; i < frame.count && i < MenuFrame::capacity; ++i) {
+      const int y = listTop + listStep * int(i);
+      const bool chosen = frame.selected == i;
+      if (chosen) {
+        rect(inset, y, contentWidth, rowH);
+        rect(inset, y, 1, 1, false); rect(inset + contentWidth - 1, y, 1, 1, false); // Round the corners.
+        rect(inset, y + rowH - 1, 1, 1, false); rect(inset + contentWidth - 1, y + rowH - 1, 1, 1, false);
+      }
+      const MenuIcon icon = frame.icons[i];
+      int text = inset + 6;
+      if (icon == MenuIcon::Dad || icon == MenuIcon::Mom || icon == MenuIcon::Ask) {
+        // On the chosen row the face sits on its own paper tile, never in negative.
+        if (chosen) { rect(inset + 3, y + 2, 34, 28, false); rect(inset + 4, y + 1, 32, 30, false); }
+        picture(static_cast<unsigned>(icon), inset + 4, y, 1);
+        text = inset + 44;
+      } else if (icon != MenuIcon::None) {
+        stamp(icon, inset + 12, y + 8, 1, !chosen);
+        text = inset + 44;
+      }
+      label(frame.rows[i], y, 1, text, chosen, rowH);
+      if (frame.fresh[i]) stamp(MenuIcon::Mail, layoutWidth - inset - 22, y + 10, 1, !chosen);
+    }
   }
 };
 } // namespace pocket

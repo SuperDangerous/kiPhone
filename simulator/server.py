@@ -59,7 +59,7 @@ core.radio_paper.argtypes = [
     ctypes.c_int,
     ctypes.c_char_p,
     ctypes.c_char_p,
-    ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int,
+    ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int,
 ]
 
 
@@ -255,7 +255,7 @@ def public():
     battery = int(setting("battery_bars", "3"))
     bars = (1 if coverage == "weak" else 4) if network() in (2, 5) else 0
     bits = ctypes.string_at(
-        core.radio_paper(network(), queued, unread, msg.encode(), source, bars, battery, TARGETS.index(reply) if reply in family.CONTACTS else -1, clock_minutes(), 0, -1), core.radio_paper_bytes()
+        core.radio_paper(network(), queued, unread, msg.encode(), source, bars, battery, TARGETS.index(reply) if reply in family.CONTACTS else -1, clock_minutes(), 0, -1, -1), core.radio_paper_bytes()
     )
     if core.radio_mode() == 0:
         retained = setting("retained_screen", "")
