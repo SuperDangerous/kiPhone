@@ -74,7 +74,7 @@ function stopPlayback(finished = false) {
   redraw();
 }
 function play(note) {
-  if (!note) { tell("Nothing to play yet. Hold Talk to send a note first."); return; }
+  if (!note) { tell(state.target === "Ask" ? "Nothing to play yet. Hold Talk to ask a question." : "Nothing to play yet. Hold Talk to send a note first."); return; }
   stopPlayback();
   const op = {note}; playback = op;
   if (note.dir === "in") note.heard = true; // The envelope goes as soon as it plays.
@@ -118,14 +118,19 @@ async function deliver(op, audio) {
   const txn = {bytes, done:0}; transfer = txn;
   const start = performance.now();
   state.mode = "Ready"; state.replyTo = "";
+  // Straight from talking to sending: no home frame in between costs a refresh.
+  activity = {title:"Sending", caption:"to " + who, portrait:who, transfer:true, done:0, total:bytes};
+  redraw();
   do {
     await wait(100);
     if (transfer !== txn) return;
-    txn.done = Math.min(bytes, Math.round((performance.now()-start) * bytes / Math.max(1200, bytes / 8)));
+    txn.done = Math.min(bytes, Math.round((performance.now()-start) * bytes / Math.max(2400, bytes / 8)));
     activity = {title:"Sending", caption:"to " + who, portrait:who, transfer:true, done:txn.done, total:bytes};
     tell("Sending to " + who + "…");
     redraw();
   } while (txn.done < bytes);
+  await wait(650); // Let the last ring land before the tick.
+  if (transfer !== txn) return;
   note("out", who, body, audio ? URL.createObjectURL(audio) : null);
   activity = {title:who === "Ask" ? "Thinking" : "Delivered", caption:who === "Ask" ? "about your question" : "to " + who, portrait:who, picture:who === "Ask" ? "Wait" : "Check"};
   tell(who === "Ask" ? body : "Sent! A reply is on its way.");
@@ -133,13 +138,15 @@ async function deliver(op, audio) {
   // Hold the tick (or Ask's hourglass) long enough to see on paper.
   await wait(2500);
   if (transfer !== txn) return;
-  transfer = null; activity = null; redraw();
+  transfer = null; activity = null;
+  // Ask's answer follows the hourglass directly; family go home and wait.
+  if (who !== "Ask" || state.target !== "Ask" || radio3d.menu()) redraw();
   // Family take a moment to answer. Ask is still thinking, so it answers sooner.
   if (who !== "Ask") await wait(5000 + Math.random() * 3000);
   if (!state) return;
   const incoming = note("in", who, who === "Ask" ? op.answer : family[who][1]);
   if (who === "Ask" && state.target === "Ask" && !radio3d.menu()) play(incoming);
-  else { tell(who + " replied. Press Select to listen."); redraw(); }
+  else { tell(who + " replied. " + (state.target === who && !radio3d.away() && !radio3d.menu() ? "Press Select to listen." : "Find " + who + ", then press Select.")); redraw(); }
 }
 async function startCapture() {
   if (capture || transfer) return;

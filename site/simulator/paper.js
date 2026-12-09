@@ -33,6 +33,7 @@ function createPaperPanel(canvas) {
     timer,
     writes = 0,
     dirty = 0,
+    pendingBusy = false,
     awake = true,
     coldStart = false;
   canvas.dataset.refresh = "idle";
@@ -62,9 +63,9 @@ function createPaperPanel(canvas) {
     glass.putImageData(settled, 0, 0);
     active = null;
     canvas.dataset.refresh = "idle";
-    const next = pending;
+    const next = pending, nextBusy = pendingBusy;
     pending = null;
-    if (next) submit(next);
+    if (next) submit(next, nextBusy);
   }
   function drive(target, clean, done) {
     canvas.dataset.refresh = clean ? "full" : "partial";
@@ -90,6 +91,7 @@ function createPaperPanel(canvas) {
     if (active) {
       // The firmware overwrites a single pending frame while BUSY is high.
       pending = same(image, active) ? null : image;
+      pendingBusy = busy;
       return;
     }
     if (writes && same(settled, image)) return;
@@ -571,7 +573,6 @@ const radio3d = (() => {
       background();
       drawPicture(away, (width - 96) / 2, faceTop, 3);
       write(away, (width - measure(away, 2)) / 2, nameY, 2);
-      if (away === "Messages" && unread) drawIcon("Mail", (width - 48) / 2, slotY, false, 3);
       marks(ring.indexOf(away));
       spoken.textContent = away + (away === "Messages" && unread ? " · new message" : "");
       panel.submit(frame());

@@ -191,6 +191,11 @@ def current_activity(online):
     return current
 
 
+# Only faults reach the e-ink screen in words (for grown-ups). Everything
+# else is said by a picture there and in words on the bench caption.
+FAULTS = {"That took too long. Try again"}
+
+
 def status(msg, seconds=2.2):
     global notice, until
     notice, until = msg, time.monotonic() + seconds
@@ -255,7 +260,7 @@ def public():
     battery = int(setting("battery_bars", "3"))
     bars = (1 if coverage == "weak" else 4) if network() in (2, 5) else 0
     bits = ctypes.string_at(
-        core.radio_paper(network(), queued, unread, msg.encode(), source, bars, battery, TARGETS.index(reply) if reply in family.CONTACTS else -1, clock_minutes(), 0, -1, -1), core.radio_paper_bytes()
+        core.radio_paper(network(), queued, unread, (msg if msg in FAULTS else "").encode(), source, bars, battery, TARGETS.index(reply) if reply in family.CONTACTS else -1, clock_minutes(), 0, -1, -1), core.radio_paper_bytes()
     )
     if core.radio_mode() == 0:
         retained = setting("retained_screen", "")
@@ -583,7 +588,7 @@ def jobs(ask_worker=False, board=False):
                         if isinstance(exc, ValueError) and str(exc) == "No speech recognized"
                         else "The local speech model is missing. Ask a grown-up to check kiPhone."
                         if isinstance(exc, RuntimeError) and str(exc) == "Local speech model unavailable"
-                        else "Your note is saved. Ask a grown-up to check the connection, then tap Retry.",
+                        else "Your note is saved. It sends again once the connection is back.",
                         row["id"],
                     ),
                 )

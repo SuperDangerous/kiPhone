@@ -323,8 +323,8 @@ struct Paper {
     if (card == CardMessages || card == CardTools) {
       picture(card, (layoutWidth - 96) / 2, faceTop, 3);
       label(cardName(card), nameY, 2);
-      // Messages carries the same envelope as a face when something is unheard.
-      if (card == CardMessages && unread) stamp(MenuIcon::Mail, (layoutWidth - 48) / 2, slotY, 3);
+      // The status bar's envelope already says something is unheard; the
+      // picture is envelopes, so the slot stays empty rather than say it twice.
       marks(card);
       return;
     }

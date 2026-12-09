@@ -76,7 +76,7 @@ p,li{text-wrap:pretty}
   .js .menu a[href^="http"]::after{content:"↗"}
   .js .menu .menu-foot{display:block;border:0;margin-top:auto;padding-top:32px;font-family:var(--mono);font-size:.75rem;color:var(--ink-3)}
   .js .menu a:hover,.js .menu a[aria-current=page]{background:none}
-  .js .menu a[aria-current=page]{color:var(--signal-ink)}
+  .js .menu a[aria-current=page]{color:var(--ink);text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px}
   html:not(.js) .bar{flex-wrap:wrap;padding-block:10px}
   html:not(.js) .menu{flex-wrap:wrap}
   .menu-open{overflow:hidden}
@@ -166,26 +166,24 @@ h2{font-size:var(--step-4);max-width:15ch;margin-top:18px}
 .key-label::after{content:"";width:clamp(18px,3vw,40px);height:1px;background:var(--line-2)}
 .key-label[data-for=talk]{top:33.9%}.key-label[data-for=up]{top:48.2%}.key-label[data-for=select]{top:57.1%}.key-label[data-for=down]{top:66.1%}
 .key-label.on{opacity:1}
-/* Four rings, the same mark the handset uses for progress, count the beats. */
-.rings{list-style:none;margin:0;padding:0;display:flex;gap:10px}
-.rings li{width:11px;height:11px;border-radius:50%;border:2px solid var(--ink);transition:background .3s}
-.rings li.on{background:var(--ink)}
+/* A plain counter, kept apart from anything the screen itself draws. */
+.story-count{margin:0;font-family:var(--mono);font-size:.8125rem;color:var(--ink-3);font-variant-numeric:tabular-nums}.story-count b{font-weight:500;color:var(--ink)}
 .beats{grid-column:1;grid-row:1;list-style:none;margin:0;padding:0}
 .beat{min-height:74vh;display:flex;flex-direction:column;justify-content:center;max-width:34rem}
 .beat:first-child{min-height:64vh;justify-content:flex-start;padding-top:12vh}
-.beat:last-child{min-height:64vh}
+.beat:last-child{min-height:calc(100vh - var(--head-h,72px))}
 .beat-no{font-family:var(--mono);font-size:.8125rem;font-weight:500;color:var(--ink-3)}
 .beat h3{font-size:var(--step-4);letter-spacing:-.045em;margin-top:14px}
 .beat p{color:var(--ink-2);font-size:var(--step-2);line-height:1.4;letter-spacing:-.012em;margin-top:22px;max-width:28ch;text-wrap:balance}
 .beat .key{font-size:.75em;vertical-align:.12em}
 .beat-shot{display:none}
 .js .beat{transition:opacity .5s}
-.js .story.live .beat:not(.on){opacity:.28}
+.js .story.live .beat:not(.on){opacity:.45}
 .story-cta{margin-top:0;justify-content:flex-start}
 /* The e-paper refresh: the new frame arrives in three hard steps, like the panel's partial
    waveform; changing beats does a full clean with one dark flash, as the panel does. */
 @media (prefers-reduced-motion:no-preference){
-  .glass .ink-new.partial{animation:ink-partial .42s steps(3,end) both}
+  .glass .ink-new.partial{animation:ink-partial .26s steps(2,end) both}
   .glass .ink-new.full{animation:ink-full .9s steps(6,end) both}
   .device-side i.on.pressed{transition:transform .12s}
 }
@@ -210,7 +208,7 @@ html:not(.js) .beat-shot{display:block;width:180px;height:auto;margin-top:20px;i
   .beat:last-child{min-height:40vh}
   .beat h3{font-size:var(--step-3)}
   .beat p{font-size:var(--step-1);margin-top:12px}
-  .js .story.live .beat:not(.on){opacity:.2}
+  .js .story.live .beat:not(.on){opacity:.4}
 }
 .key{font-family:var(--mono);font-size:.8125rem;font-weight:500;padding:1px 7px;border-radius:6px;border:1px solid var(--line-2);background:var(--card);white-space:nowrap}
 .key.talk{background:var(--signal);border-color:var(--signal);color:#24140a}
@@ -324,7 +322,7 @@ html:not(.js) .beat-shot{display:block;width:180px;height:auto;margin-top:20px;i
 .contents a{counter-increment:toc;display:flex;gap:12px;align-items:baseline;font-size:.9375rem;text-decoration:none;padding:7px 0 7px 14px;border-left:2px solid var(--line);color:var(--ink-3);transition:color .15s,border-color .15s}
 .contents a::before{content:counter(toc,decimal-leading-zero);font-family:var(--mono);font-size:.6875rem;color:var(--ink-3)}
 .contents a:hover{color:var(--ink)}
-.contents a[aria-current=true]{color:var(--ink);border-left-color:var(--signal);font-weight:550}
+.contents a[aria-current=true]{color:var(--ink);border-left-color:var(--ink);font-weight:550}
 .chapters{counter-reset:chapter;min-width:0}
 .chapter{counter-increment:chapter;padding:0 0 clamp(56px,7vw,96px)}
 .chapter+.chapter{border-top:1px solid var(--line);padding-top:clamp(40px,5vw,64px)}
@@ -344,12 +342,24 @@ html:not(.js) .beat-shot{display:block;width:180px;height:auto;margin-top:20px;i
 .glance dd{margin:8px 0 0;color:var(--ink-2);font-size:.9375rem;line-height:1.45}
 @media (max-width:860px){.glance{grid-template-columns:1fr 1fr}}
 @media (max-width:480px){.glance{grid-template-columns:1fr;gap:14px}}
+/* Pictures sit inside the step they show. */
+.steps .step-fig{margin:18px 0 6px;max-width:300px}
+.steps .step-fig.wide{max-width:520px}
+.steps .step-fig img{display:block;width:100%;height:auto;filter:drop-shadow(0 12px 16px rgb(19 33 30 / .14))}
+.steps .step-fig.photo img{filter:none;border-radius:var(--radius-s)}
+.steps .step-fig figcaption{margin-top:8px;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:12px}
+.steps .step-fig figcaption:not(:has(span)){display:block}
+.steps .step-fig.narrow{max-width:150px}.steps .step-fig.photo{max-width:360px}
+.steps pre code{background:none;color:inherit;padding:0;border:0;font:inherit}
+.steps .step-fig.small{max-width:150px}.steps .step-fig.small img{filter:none;image-rendering:pixelated;box-shadow:0 0 0 6px #a9bfc3;border-radius:3px}
+.steps pre{margin:12px 0 0;padding:14px 16px;background:var(--forest);color:var(--on-forest);border-radius:var(--radius-s);overflow-x:auto;font:450 .8125rem/1.6 var(--mono);white-space:pre}
+.btn .label{color:inherit}
 .chapter .cutout.wide{max-width:68ch;margin-inline:0}
 .chapter .photo{max-width:min(68ch,560px);margin:28px 0}.chapter .photo img{display:block;width:100%;height:auto;border-radius:var(--radius)}.chapter .photo figcaption{margin-top:10px}
 /* Wiring diagram: drawn in the page's own type and colours. */
-.diagram{margin:36px 0;max-width:none;overflow-x:auto;scrollbar-width:thin}
+.diagram{margin:36px 0;max-width:none;position:relative;overflow-x:auto;scrollbar-width:thin}
 .swipe{display:none}
-@media (max-width:700px){.diagram .wiring{min-width:640px}.swipe{display:inline}}.diagram figcaption{margin-top:10px}
+@media (max-width:700px){.diagram .wiring{min-width:860px}.swipe{display:inline}}.diagram figcaption{margin-top:10px}
 .wiring{display:block;width:100%;height:auto;overflow:visible}
 .wiring .w{fill:none;stroke:var(--ink-2);stroke-width:1.6;stroke-linejoin:round}
 .wiring .j{fill:var(--ink)}
@@ -364,7 +374,7 @@ html:not(.js) .beat-shot{display:block;width:180px;height:auto;margin-top:20px;i
 .wiring .keyname{font-family:var(--sans);font-size:15px;font-weight:600;fill:var(--ink)}
 .wiring .val{font-size:13px;fill:var(--ink-3)}
 .wiring .pinb{font-family:var(--sans);font-size:15px;font-weight:600;fill:var(--ink)}.chapter .cutout.wide figcaption{display:grid;grid-template-columns:1fr 1fr}.chapter .cutout.wide.uneven figcaption{grid-template-columns:1fr 1.4fr}.chapter .cutout.wide.three figcaption{grid-template-columns:repeat(3,1fr)}
-.chapter .cutout:not(.wide) img{max-height:540px;width:auto;max-width:100%;margin-inline:auto}
+.chapter .cutout:not(.wide) img{max-height:540px;width:100%;object-fit:contain}
 .callout{display:grid;grid-template-columns:auto 1fr;gap:14px;margin:28px 0;padding:18px 20px;border-radius:var(--radius-s);background:var(--paper-2);border:1px solid var(--line-2);max-width:68ch}
 .callout::before{content:"!";display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--paper);font-weight:700;font-size:.875rem}
 .callout p{color:var(--ink);margin:0}
@@ -394,7 +404,7 @@ code,pre,kbd{font-family:var(--mono);font-size:.875em}
 code{background:var(--paper-2);padding:1px 5px;border-radius:4px}
 
 /* Visual parts list */
-.parts{list-style:none;padding:0;margin:28px 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:28px 24px}
+.parts{list-style:none;padding:0;margin:28px 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:28px 24px;max-width:68ch}
 /* Parts stand on the page like the handset does: no cards, no wells. */
 .part{position:relative;border-top:1px solid var(--line);padding:0 0 4px;display:flex;flex-direction:column}
 .part img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:contain;padding:8px 6%;margin-bottom:10px;filter:drop-shadow(0 10px 12px rgb(19 33 30 / .12))}
@@ -469,8 +479,16 @@ code{background:var(--paper-2);padding:1px 5px;border-radius:4px}
   .hero-art img{max-height:52svh;width:auto;margin-inline:auto}
   .foot-grid{grid-template-columns:1fr 1fr}.foot-grid>div:first-child{grid-column:1/-1}
   #viewport{height:440px}
-  .view-tools button{padding:0 11px}
+  .view-tools button{padding:0 11px;min-height:44px}.camera button{width:44px;min-height:44px}
+  .foot-grid li a{display:inline-block;padding-block:8px}
   /* Controls go under the model on phones, never over it. */
   .viewer-footer{position:static;flex-direction:column;align-items:flex-start;margin-top:8px}
   .lessons li{grid-template-columns:136px minmax(0,1fr)}
+}
+/* Tablets keep the hero side by side, so the handset is never cut off by the fold. */
+@media (min-width:701px) and (max-width:860px){
+  .hero{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:24px}
+  .hero-art{width:100%;max-height:none}
+  .hero-art img{max-height:min(70svh,560px)}
+  .note-size{display:none}
 }

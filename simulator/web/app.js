@@ -253,8 +253,7 @@ function childPanel(v) {
   } else if (sent?.state === "failed" || reply?.state === "failed") {
     forgetSubmission();
     tell(
-      (reply?.reason || sent.reason || "Message saved.") +
-        " Open the message to retry.",
+      reply?.reason || sent.reason || "Message saved. Try again from Tools.",
     );
   }
 }
@@ -435,8 +434,8 @@ async function begin(text = "") {
     childPanel(s);
     tell(
       op.who === "Ask"
-        ? "Ready for your question."
-        : "Recording for " + op.who,
+        ? "Listening. Ask your question, then let go."
+        : "Listening. Let go to send to " + op.who + ".",
     );
     op.timer = setTimeout(() => finish(false), 30000);
   } catch (e) {

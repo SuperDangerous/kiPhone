@@ -76,7 +76,7 @@
     const oldInk = story.querySelector(".ink-old"), newInk = story.querySelector(".ink-new");
     const sideKeys = [...story.querySelectorAll(".device-side i")];
     const labels = [...story.querySelectorAll(".key-label")];
-    const rings = [...story.querySelectorAll(".rings li")];
+    const count = story.querySelector(".story-count b");
     let shown = "", beatShown = -1, ticking = false, cleanAfter = 0;
     const paint = (src, full) => {
       if (src === shown) return;
@@ -104,7 +104,7 @@
       if (changedBeat) {
         beatShown = at;
         beats.forEach((b, i) => b.classList.toggle("on", i === at));
-        rings.forEach((r, i) => r.classList.toggle("on", i <= at));
+        if (count) count.textContent = String(at + 1).padStart(2, "0");
       }
       const key = step.keys[frame];
       sideKeys.forEach(k => {

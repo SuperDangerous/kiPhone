@@ -66,16 +66,16 @@
         <h1>The four keys</h1>
         <dl class="keymap">
           <div>
-            <dt><kbd class="talk">T</kbd></dt>
+            <dt><kbd class="talk">T</kbd><span class="kname">Talk</span></dt>
             <dd id="hintTalk">Hold to talk. Let go to send.</dd>
           </div>
           <div>
-            <dt><kbd>Enter</kbd></dt>
-            <dd id="hintSelect">Play or stop a message.</dd>
+            <dt><kbd>↑</kbd><kbd>↓</kbd><span class="kname">Up, Down</span></dt>
+            <dd id="hintNav">Find Mom, Dad or Ask.</dd>
           </div>
           <div>
-            <dt><kbd>↑</kbd> <kbd>↓</kbd></dt>
-            <dd id="hintNav">Find Mom, Dad or Ask.</dd>
+            <dt><kbd>Enter</kbd><span class="kname">Select</span></dt>
+            <dd id="hintSelect">Play or stop a message.</dd>
           </div>
         </dl>
         <p id="status" role="status"></p>
@@ -108,7 +108,7 @@
                   required
                 /><button>Send reply</button>
               </div>
-              <button id="parentMic" type="button">Record voice reply</button>
+              <button id="parentMic" class="secondary" type="button">Record voice reply</button>
             </form>
           </div>
           <div>

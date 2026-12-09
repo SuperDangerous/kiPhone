@@ -71,6 +71,14 @@ async function load() {
     orbit = new OrbitControls(camera, renderer.domElement);
     orbit.enablePan = false; orbit.enableDamping = false;
     orbit.minZoom = .65; orbit.maxZoom = 3.5;
+    // Never trap the page: the wheel zooms only with Ctrl or Cmd held, and on
+    // touch screens a vertical swipe still scrolls; a sideways drag turns it.
+    orbit.enableZoom = false;
+    viewport.addEventListener('wheel', event => { orbit.enableZoom = event.ctrlKey || event.metaKey; }, {capture:true, passive:true});
+    if (matchMedia('(pointer: coarse)').matches) {
+      orbit.enableZoom = true; // Pinch.
+      renderer.domElement.style.touchAction = 'pan-y';
+    }
     orbit.addEventListener('change',draw);
     scene.add(new THREE.HemisphereLight(0xfffcf4,0xb7c5c6,2.1));
     for (const [x,y,z,power] of [[-1,2,2,2.5],[1,.3,1,1.3],[1,1,-1,.9]]) {
@@ -81,7 +89,7 @@ async function load() {
     const gltf = await new GLTFLoader().loadAsync(new URL('handset.glb', import.meta.url).href);
     assembly = gltf.scene; scene.add(assembly);
     choose(mode); viewport.dataset.ready='true';
-    status.textContent = 'Drag to rotate. Pinch or scroll to zoom.';
+    status.textContent = (matchMedia('(pointer: coarse)').matches ? 'Drag sideways to turn it. Pinch to zoom.' : 'Drag to turn it. Hold Ctrl and scroll to zoom.');
     observer=new ResizeObserver(setSize);observer.observe(viewport);
     for(const button of buttons) {
       button.disabled=false;
@@ -118,7 +126,7 @@ async function load() {
     let held = false, queued = false;
     const release = () => { held = true; };
     renderer.domElement.addEventListener('pointerdown', release);
-    renderer.domElement.addEventListener('wheel', release, {passive:true});
+    renderer.domElement.addEventListener('wheel', event => { if (event.ctrlKey || event.metaKey) release(); }, {passive:true});
     renderer.domElement.addEventListener('keydown', release);
     for (const button of document.querySelectorAll('[data-camera],[data-layer]')) button.addEventListener('click', release);
     const turn = () => {
@@ -127,8 +135,8 @@ async function load() {
       const r = section.getBoundingClientRect();
       const p = THREE.MathUtils.clamp((innerHeight - r.top) / (innerHeight + r.height), 0, 1);
       const view = home.clone();
-      view.theta += (p - .5) * 2;
-      view.phi += (.5 - p) * .3;
+      view.theta += (p - .5) * 3.2;
+      view.phi += (.5 - p) * .4;
       view.makeSafe();
       camera.position.setFromSpherical(view);
       orbit.target.set(0,0,0); orbit.update(); draw();
@@ -139,7 +147,7 @@ async function load() {
     renderer.domElement.addEventListener('webglcontextrestored',()=>{
       viewport.dataset.ready='true';
       for(const button of [...buttons,...document.querySelectorAll('[data-camera]')]) button.disabled=false;
-      status.textContent='Drag to rotate. Pinch or scroll to zoom.'; draw();
+      status.textContent=(matchMedia('(pointer: coarse)').matches ? 'Drag sideways to turn it. Pinch to zoom.' : 'Drag to turn it. Hold Ctrl and scroll to zoom.'); draw();
     });
   } catch { unavailable(); }
 }
