@@ -140,7 +140,9 @@ h2{font-size:var(--step-4);max-width:15ch;margin-top:18px}
    to a frame and repaints it with a stepped, e-paper-like refresh. */
 .story{position:relative;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(24px,5vw,88px)}
 .stage{grid-column:2;grid-row:1;position:sticky;top:calc(var(--head-h,72px) + 2vh);height:calc(100vh - var(--head-h,72px) - 4vh);min-height:520px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px}
-.stage::before{content:"";position:absolute;inset:4% 2% 2%;z-index:-1;border-radius:var(--radius);background:radial-gradient(90% 80% at 50% 42%,#e9ece6 0%,#dfe3dc 60%,transparent 100%)}
+/* No plate: the handset stands on the page itself, like the hero, with a soft contact shadow. */
+.stage-inner{position:relative}
+.stage-inner::after{content:"";position:absolute;left:8%;right:8%;bottom:-3%;height:7%;z-index:-1;border-radius:50%;background:radial-gradient(closest-side,rgb(19 33 30 / .16),transparent)}
 .stage-inner{display:flex;align-items:center;justify-content:center;gap:clamp(14px,2.4vw,40px);height:min(80%,700px);padding-left:clamp(0px,4vw,64px)}
 .device,.device-side{position:relative;height:100%;flex:none}
 .device{aspect-ratio:780/1400;filter:drop-shadow(0 34px 44px rgb(19 33 30 / .24)) drop-shadow(0 6px 10px rgb(19 33 30 / .12))}
@@ -191,7 +193,6 @@ html:not(.js) .beat-shot{display:block;width:180px;height:auto;margin-top:20px;i
 @media (max-width:860px){
   .story{grid-template-columns:1fr;gap:0}
   .stage{grid-column:1;top:var(--head-h,64px);height:56vh;min-height:340px;z-index:2;background:var(--paper);margin-inline:calc(-1 * var(--gutter));gap:14px}
-  .stage::before{inset:0;border-radius:0;background:radial-gradient(80% 70% at 50% 45%,#e7ebe4 0%,var(--paper) 100%)}
   .stage::after{content:"";position:absolute;left:0;right:0;top:100%;height:28px;background:linear-gradient(var(--paper),transparent)}
   .stage-inner{height:80%}
   .key-label{display:none}
@@ -271,7 +272,8 @@ html:not(.js) .beat-shot{display:block;width:180px;height:auto;margin-top:20px;i
 
 /* Build teaser */
 .build-teaser{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(32px,6vw,96px);align-items:center}
-.build-teaser .plate{background:#e3e8e3}
+.build-teaser .cutout{margin:0;filter:drop-shadow(0 26px 30px rgb(19 33 30 / .16))}
+.build-teaser .cutout img{display:block;width:100%;height:auto}
 .build-teaser p{margin-top:24px}
 .checklist{list-style:none;padding:0;margin-top:28px;border-top:1px solid var(--line)}
 .checklist li{display:flex;gap:16px;align-items:baseline;padding:12px 0;border-bottom:1px solid var(--line);font-size:.9688rem}
