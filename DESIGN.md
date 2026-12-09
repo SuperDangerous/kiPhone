@@ -66,16 +66,23 @@ The child holding kiPhone may not read yet. Every screen follows one structure, 
 | Zone | Rows (layout units) | Holds |
 | --- | --- | --- |
 | Status bar | 11 to 23 | Time · message envelope, GPS, signal, battery |
-| Subject | 54 to 150 | Dad, Mom or Ask as a 32 × 32 picture at three dots per pixel |
-| Name | 160 | The subject's name |
+| Picture | 54 to 150 | Ask, Mom, Dad, Messages or Tools as a 32 × 32 picture at three dots per pixel |
+| Name | 160 | The card's name |
 | State slot | 200 to 236 | One 16 × 12 glyph at three dots per pixel, or nothing |
-| Steps | 248 to 256 | Four 8 × 8 rings that fill one at a time while talking, playing or sending |
+| Bottom row | 248 to 256 | Where you are (five marks) or how far along (four rings) |
+
+The home screen is a **ring of five cards**: Ask, Mom, Dad, Messages and Tools. Up and Down step around it, one card per press, so there is no menu to open and no list a child has to read. Five 6-unit marks on the bottom row show the position; the current card's mark is three times as long. While talking, playing or sending, four rings take their place, so the bottom row always answers one question: where am I, or how long is left.
+
+- Ask, Messages and Tools share the face pictures' grid and a three-pixel stroke. Messages is a stack of envelopes; Tools is three sliders, because it is for grown-ups.
+- Select plays a person's newest message, or opens Messages or Tools. Talk talks on a person's card, does nothing on Messages or Tools, and always goes home from a list.
+- Lists keep a small title for grown-ups, then rows 32 units tall that reuse the card pictures at one dot per pixel, so a face means the same thing everywhere. The chosen row is a solid bar with one-unit rounded corners; a face on it sits on its own paper tile, never in negative. A small envelope at the end of a row marks a message nobody has heard. There is no Back row.
+- Each card and row speaks its name as you land on it (the cues in `firmware/data/cues`), for children who can't read yet.
 
 - Every status mark is exactly 12 units tall on the same baseline and drawn with 2-unit strokes. The time and the word GPS use the status bar's own 7 × 12 type with the same stroke, so letters and icons match. Marks sit 6 units apart.
 - State glyphs are drawn with 2-pixel strokes on a 16 × 12 grid and share one drawing between both sizes, so the line weight is always a sixth of the height: the envelope in the status bar is the envelope in the state slot.
 - Progress suits e-ink: every change is a slow refresh, so progress moves in four coarse steps (rings that fill), each a partial refresh, never a smooth bar, spinner or animation. Recording counts its 30 seconds; playback and sending count their bytes.
 - State glyphs: envelope (new message), microphone (talking), speaker (playing), hourglass (waiting), check (delivered). One at a time.
-- No arrows, key hints, badges or sentences. Faults meant for grown-ups ("Memory full. Ask a grown-up") are the only words, set in the state slot.
+- No arrows, key hints, counts or sentences. Faults meant for grown-ups ("Memory full. Ask a grown-up") are the only words, set in the state slot.
 - Keep everything inside the panel's 10-unit clear border.
 - Firmware ([paper.h](firmware/include/paper.h)) is the source. The simulator and bench draw activity screens in [paper.js](site/simulator/paper.js) on the same grid with the same glyphs (`menu-icons.bin`, `family-faces.bin`).
 
@@ -88,4 +95,10 @@ The child holding kiPhone may not read yet. Every screen follows one structure, 
 
 ## Motion
 
-Elements fade up 18 px once as they enter the viewport. Buttons nudge their arrow on hover. Everything respects `prefers-reduced-motion`.
+Motion on the site follows the panel: discrete, calm and tied to what the reader does.
+
+- **The story.** "How it works" pins a front view of the handset beside its side keys. Each beat lists firmware frames from `site/simulator/frames`, and the reader's scroll position inside a beat picks the frame, so scrolling drives the handset. A new frame arrives in three hard steps like the panel's partial refresh, and a new beat cleans with one dark flash like a full refresh. A ring marks the key being pressed, and four rings count the beats, the same mark the handset uses for progress.
+- **The shelf.** On wide, tall screens "Every part is a lesson" stays pinned while its cards slide sideways, with a mono counter and a thin ink bar. Small screens keep the plain list.
+- **The hero and the model.** Where scroll timelines are supported, the hero handset lifts and turns away as the page starts to move. The 3D model turns slowly on its turntable as the dark section passes, until the reader takes hold of it.
+- Section titles rise out of their own baseline once; other elements fade up 18 px once. Buttons nudge their arrow on hover.
+- Everything respects `prefers-reduced-motion`: frames swap without the refresh, the shelf stays a grid and nothing turns on its own.

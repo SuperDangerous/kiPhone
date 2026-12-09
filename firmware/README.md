@@ -45,7 +45,7 @@ Use 3.3 V logic and a common ground. The H707 uses GPIO10/11 for its modem UART 
 | USB bridge | Use the board's native USB-C CDC port. |
 | Display stack | Rotation 1 on the SSD1677 gives 480 × 800 portrait pixels. The application and panel each allocate a 48,000-byte image in PSRAM. |
 
-**Device menu.** Use Up or Down to highlight Device, then Select. The H707 briefly mounts the optional microSD over its factory SPI pins (21/47/14/13) and reports the capacity of a readable card. Voice notes and settings use onboard flash. The active-low LED on GPIO12 follows recording. The battery gauge shows an unknown reading on USB power because the board disconnects its ADC divider.
+**Tools.** Use Up or Down to reach the Tools card, then Select. Talk goes back home. The H707 briefly mounts the optional microSD over its factory SPI pins (21/47/14/13) and reports the capacity of a readable card. Voice notes and settings use onboard flash. The active-low LED on GPIO12 follows recording. The battery gauge shows an unknown reading on USB power because the board disconnects its ADC divider.
 
 Choose **Find GPS** outdoors with the Echo 27 fitted. Both builds enable the antenna bias on modem GPIO4, start the GNSS receiver and show a local 2D or 3D fix with decimal coordinates. The receiver and antenna switch off after a fix, cancellation or a two-minute acquisition timeout. LTE relay transactions queued during acquisition resume afterwards. Closing Device clears the displayed position. The browser simulator uses a fixed demonstration position. [H707 pin map and antenna bias](https://github.com/Xinyuan-LilyGO/LilyGo-Modem-Series/blob/fc7cd2a1759eae88c77c5a4b81e24406377e1900/docs/en/esp32s3/sim7670g-s3/README.MD) · [SIM767XX AT manual, CGNSSINFO](https://download.mikroe.com/documents/datasheets/SIM767xx_Series_AT_command_manual_v1.02.pdf#page=349)
 
@@ -102,7 +102,8 @@ The status bar draws every mark 12 units tall with the same 2-unit stroke, inclu
 | Asleep | A crescent moon replaces the person; no time is shown |
 | Too short a press | "Hold Talk a bit longer" |
 | Storage or audio fault | "Memory full. Ask a grown-up" or "Ask a grown-up for help" |
-| Menu | Ask, Mom, Dad, **Messages** (received), **Sent**, **Tools**, Back |
+| Home ring | Ask, Mom, Dad, **Messages** and **Tools**, one card at a time, with five marks at the bottom (the current card is the long one). Up and Down step around the ring. |
+| Messages | Every received message as a row of faces, newest first. A small envelope marks the unheard ones. Select plays it on its sender's card. |
 | Tools | **Where am I?** finds a GPS fix outdoors. "Try outside" if none is found. |
 
 ## Fonts and menu audio
@@ -114,4 +115,4 @@ python3 fonts/generate.py /path/to/ttf
 python3 fonts/generate.py /path/to/ttf --b31
 ```
 
-Ten short English WAVs provide audible menu labels. They use eSpeak NG's built-in US English formant voice. The original cues were generated with eSpeak NG 1.52.0 and FFmpeg 9.0.2. The messages, sent, tools, where-am-i and stop-looking cues were generated with eSpeak NG 1.51. A handset flashed with an older filesystem stays silent on those menu items until its filesystem is rewritten. With eSpeak NG and FFmpeg on PATH, run `python3 audio/generate.py` to regenerate the mono, 16 kHz, 16-bit PCM cues. Each cue has the 44-byte WAV header expected by the board player. [Font attribution](fonts/LICENSE-DejaVu.txt)
+Ten short English WAVs say the name of each card and list row as the reader lands on it, for children who can't read yet. They use eSpeak NG's built-in US English formant voice. The original cues were generated with eSpeak NG 1.52.0 and FFmpeg 9.0.2. The messages, sent, tools, where-am-i and stop-looking cues were generated with eSpeak NG 1.51. A handset flashed with an older filesystem stays silent on those menu items until its filesystem is rewritten. With eSpeak NG and FFmpeg on PATH, run `python3 audio/generate.py` to regenerate the mono, 16 kHz, 16-bit PCM cues. Each cue has the 44-byte WAV header expected by the board player. [Font attribution](fonts/LICENSE-DejaVu.txt)

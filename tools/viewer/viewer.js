@@ -110,6 +110,31 @@ async function load() {
         rotate.makeSafe();camera.position.setFromSpherical(rotate).add(orbit.target);orbit.update();
       }
     });
+    // Until the reader takes hold of the model, scrolling past it turns the handset
+    // slowly on its turntable, so the section shows its depth without a click.
+    const section = viewport.closest('section');
+    const still = matchMedia('(prefers-reduced-motion: reduce)');
+    const home = new THREE.Spherical().setFromVector3(origin);
+    let held = false, queued = false;
+    const release = () => { held = true; };
+    renderer.domElement.addEventListener('pointerdown', release);
+    renderer.domElement.addEventListener('wheel', release, {passive:true});
+    renderer.domElement.addEventListener('keydown', release);
+    for (const button of document.querySelectorAll('[data-camera],[data-layer]')) button.addEventListener('click', release);
+    const turn = () => {
+      queued = false;
+      if (held || still.matches || !section) return;
+      const r = section.getBoundingClientRect();
+      const p = THREE.MathUtils.clamp((innerHeight - r.top) / (innerHeight + r.height), 0, 1);
+      const view = home.clone();
+      view.theta += (p - .5) * 2;
+      view.phi += (.5 - p) * .3;
+      view.makeSafe();
+      camera.position.setFromSpherical(view);
+      orbit.target.set(0,0,0); orbit.update(); draw();
+    };
+    addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(turn); } }, {passive:true});
+    turn();
     renderer.domElement.addEventListener('webglcontextlost',event=>{event.preventDefault();unavailable()});
     renderer.domElement.addEventListener('webglcontextrestored',()=>{
       viewport.dataset.ready='true';

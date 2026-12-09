@@ -135,14 +135,72 @@ p,li{text-wrap:pretty}
 h2{font-size:var(--step-4);max-width:15ch;margin-top:18px}
 .section-head p,.prose{color:var(--ink-2);font-size:var(--step-1);line-height:1.55;max-width:46ch}
 
-/* How it works: four screens */
-.screens{list-style:none;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(12px,2vw,24px);counter-reset:step}
-.screens li{counter-increment:step}
-.screen{background:#d9dcd6;border-radius:var(--radius);padding:clamp(14px,1.6vw,22px);aspect-ratio:4/5;display:grid;place-items:center}
-.screen img{display:block;width:72%;height:auto;aspect-ratio:480/580;object-fit:cover;object-position:top;image-rendering:pixelated;border-radius:3px;box-shadow:0 0 0 7px #a9bfc3,0 0 0 8px #84a2a8,0 18px 30px -14px rgb(19 33 30 / .45)}
-.screens h3{display:flex;align-items:baseline;gap:12px;font-size:var(--step-2);margin-top:20px;letter-spacing:-.025em}
-.screens h3::before{content:"0" counter(step);font-family:var(--mono);font-size:.75rem;font-weight:500;letter-spacing:0;color:var(--signal-ink)}
-.screens p{color:var(--ink-2);margin-top:8px;font-size:.9688rem;line-height:1.5;max-width:30ch}
+/* How it works: a pinned handset whose e-paper screen changes as the reader scrolls.
+   Each beat lists the firmware frames it steps through; site.js maps scroll position
+   to a frame and repaints it with a stepped, e-paper-like refresh. */
+.story{position:relative;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(24px,5vw,88px)}
+.stage{grid-column:2;grid-row:1;position:sticky;top:calc(var(--head-h,72px) + 2vh);height:calc(100vh - var(--head-h,72px) - 4vh);min-height:520px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px}
+.stage::before{content:"";position:absolute;inset:4% 2% 2%;z-index:-1;border-radius:var(--radius);background:radial-gradient(90% 80% at 50% 42%,#e9ece6 0%,#dfe3dc 60%,transparent 100%)}
+.stage-inner{display:flex;align-items:center;justify-content:center;gap:clamp(14px,2.4vw,40px);height:min(80%,700px);padding-left:clamp(0px,4vw,64px)}
+.device,.device-side{position:relative;height:100%;flex:none}
+.device{aspect-ratio:780/1400;filter:drop-shadow(0 34px 44px rgb(19 33 30 / .24)) drop-shadow(0 6px 10px rgb(19 33 30 / .12))}
+.device-side{aspect-ratio:378/1400;filter:drop-shadow(0 30px 40px rgb(19 33 30 / .18))}
+.device img,.device-side img{display:block;width:100%;height:100%;user-select:none;-webkit-user-select:none}
+.glass{position:absolute;inset:16.857% 14.308%;overflow:hidden;background:#f1efe4}
+.glass .ink{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+/* Side keys: a quiet ring shows which key the beat is pressing. */
+.device-side i{position:absolute;left:56.35%;width:28%;border-radius:99px;transform:translate(-50%,-50%);box-shadow:0 0 0 0 transparent;transition:box-shadow .35s cubic-bezier(.2,.7,.2,1)}
+.device-side i[data-key=talk]{top:33.9%;height:15.5%}
+.device-side i[data-key=up]{top:48.2%;height:7%}
+.device-side i[data-key=select]{top:57.1%;height:8%}
+.device-side i[data-key=down]{top:66.1%;height:7%}
+.device-side i.on{box-shadow:0 0 0 3px var(--paper),0 0 0 5px var(--ink)}
+.device-side i[data-key=talk].on{box-shadow:0 0 0 3px var(--paper),0 0 0 5px var(--signal)}
+.device-side i.on.pressed{transform:translate(-42%,-50%)}
+.key-label{position:absolute;left:calc(100% + 10px);transform:translateY(-50%);font-family:var(--mono);font-size:.75rem;color:var(--ink-3);white-space:nowrap;opacity:0;transition:opacity .3s,color .3s}
+.key-label[data-for=talk]{top:33.9%}.key-label[data-for=up]{top:48.2%}.key-label[data-for=select]{top:57.1%}.key-label[data-for=down]{top:66.1%}
+.key-label.on{opacity:1;color:var(--ink)}.key-label[data-for=talk].on{color:var(--signal-ink)}
+/* Four rings, the same mark the handset uses for progress, count the beats. */
+.rings{list-style:none;margin:0;padding:0;display:flex;gap:10px}
+.rings li{width:11px;height:11px;border-radius:50%;border:2px solid var(--ink);transition:background .3s}
+.rings li.on{background:var(--ink)}
+.beats{grid-column:1;grid-row:1;list-style:none;margin:0;padding:0}
+.beat{min-height:88vh;display:flex;flex-direction:column;justify-content:center;max-width:34rem}
+.beat:first-child{min-height:70vh;justify-content:flex-start;padding-top:12vh}
+.beat-no{font-family:var(--mono);font-size:.8125rem;font-weight:500;color:var(--signal-ink)}
+.beat h3{font-size:var(--step-4);letter-spacing:-.045em;margin-top:14px}
+.beat p{color:var(--ink-2);font-size:var(--step-2);line-height:1.4;letter-spacing:-.012em;margin-top:22px;max-width:26ch}
+.beat .key{font-size:.75em;vertical-align:.12em}
+.beat-shot{display:none}
+.js .beat{transition:opacity .5s}
+.js .story.live .beat:not(.on){opacity:.28}
+.story-cta{margin-top:0;justify-content:flex-start}
+/* The e-paper refresh: the new frame arrives in three hard steps, like the panel's partial
+   waveform; changing beats does a full clean with one dark flash, as the panel does. */
+@media (prefers-reduced-motion:no-preference){
+  .glass .ink-new.partial{animation:ink-partial .42s steps(3,end) both}
+  .glass .ink-new.full{animation:ink-full .9s steps(6,end) both}
+  .device-side i.on.pressed{transition:transform .12s}
+}
+@keyframes ink-partial{from{opacity:0}to{opacity:1}}
+@keyframes ink-full{0%{opacity:1;filter:invert(1)}34%{opacity:1;filter:invert(1)}35%{opacity:0;filter:none}62%{opacity:0}100%{opacity:1}}
+html:not(.js) .stage{display:none}
+html:not(.js) .story{grid-template-columns:1fr}
+html:not(.js) .beat{min-height:0;padding:24px 0}
+html:not(.js) .beat-shot{display:block;width:180px;height:auto;margin-top:20px;image-rendering:pixelated;border-radius:4px;box-shadow:0 0 0 6px #a9bfc3}
+@media (max-width:860px){
+  .story{grid-template-columns:1fr;gap:0}
+  .stage{grid-column:1;top:var(--head-h,64px);height:56vh;min-height:340px;z-index:2;background:var(--paper);margin-inline:calc(-1 * var(--gutter));gap:14px}
+  .stage::before{inset:0;border-radius:0;background:radial-gradient(80% 70% at 50% 45%,#e7ebe4 0%,var(--paper) 100%)}
+  .stage::after{content:"";position:absolute;left:0;right:0;top:100%;height:28px;background:linear-gradient(var(--paper),transparent)}
+  .stage-inner{height:80%}
+  .key-label{display:none}
+  .beats{grid-row:2}
+  .beat,.beat:first-child{min-height:62vh;justify-content:flex-start;padding:6vh 0 0}
+  .beat h3{font-size:var(--step-3)}
+  .beat p{font-size:var(--step-1);margin-top:12px}
+  .js .story.live .beat:not(.on){opacity:.2}
+}
 .key{font-family:var(--mono);font-size:.8125rem;font-weight:500;padding:1px 7px;border-radius:6px;border:1px solid var(--line-2);background:var(--card);white-space:nowrap}
 .key.talk{background:var(--signal);border-color:var(--signal);color:#24140a}
 
@@ -169,6 +227,22 @@ h2{font-size:var(--step-4);max-width:15ch;margin-top:18px}
 .lessons .label,.lessons h3,.lessons p{margin-inline:12px}
 .lessons h3{font-size:var(--step-2);margin-top:10px;letter-spacing:-.025em;line-height:1.12}
 .lessons p{color:var(--ink-2);margin-top:12px;font-size:.9688rem;line-height:1.55}
+
+.shelf-meta{display:none;align-items:center;gap:16px;margin-top:28px;font-family:var(--mono);font-size:.8125rem;color:var(--ink-3)}
+.shelf-count b{font-weight:500;color:var(--ink)}
+.shelf-bar{position:relative;width:160px;height:2px;background:var(--line-2);overflow:hidden}
+.shelf-bar i{position:absolute;inset:0;background:var(--ink);transform-origin:left;transform:scaleX(.12)}
+/* Pinned shelf (site.js): the section stays put while the cards slide past. */
+.lessons-wrap.pinned{padding-block:0}
+.pinned .shelf-pin{position:sticky;top:0;height:100vh;display:flex;align-items:center;overflow:hidden;padding-top:var(--head-h,72px)}
+.pinned .shelf-pin>.wrap{width:min(100% - 2*var(--gutter),var(--measure))}
+.pinned .shelf-meta{display:flex}
+.pinned .section-head{margin-bottom:clamp(28px,3.4vh,48px)}
+.pinned .lessons{display:flex;width:max-content;gap:24px;will-change:transform}
+.pinned .lessons li{width:clamp(300px,25vw,360px)}
+.pinned .lessons img{max-height:30vh}
+.js .pinned .lessons [data-reveal]{opacity:1;transform:none}
+.pinned .actions{margin-top:clamp(24px,3vh,36px)}
 
 /* Dark model section */
 .dark{color:var(--on-forest);background:var(--forest);padding-block:clamp(72px,10vw,140px)}
@@ -288,10 +362,26 @@ code{background:var(--paper-2);padding:1px 5px;border-radius:4px}
   html{scroll-behavior:smooth}
   .js [data-reveal]{opacity:0;transform:translateY(18px);transition:opacity .8s cubic-bezier(.2,.7,.2,1),transform .8s cubic-bezier(.2,.7,.2,1);transition-delay:var(--d,0s)}
   .js [data-reveal].in{opacity:1;transform:none}
+  /* Section titles rise out of their own baseline, like a line of type being set. */
+  .js h2[data-reveal]{opacity:1;transform:translateY(.35em);clip-path:inset(0 0 100% 0);transition:clip-path 1s cubic-bezier(.2,.7,.2,1),transform 1s cubic-bezier(.2,.7,.2,1)}
+  .js h2[data-reveal].in{clip-path:inset(0 0 -.2em 0);transform:none}
 }
+/* Scroll-linked motion where the browser supports scroll timelines: the hero handset
+   lifts and turns away as the page starts to move, and the headline settles back. */
+@supports (animation-timeline:scroll()){
+  @media (prefers-reduced-motion:no-preference){
+    .hero-art img{animation:hero-lift linear both;animation-timeline:scroll(root);animation-range:0 90vh}
+    .hero-art figcaption{animation:hero-fade linear both;animation-timeline:scroll(root);animation-range:0 30vh}
+    .hero>div:first-child{animation:hero-settle linear both;animation-timeline:scroll(root);animation-range:0 80vh}
+    .specs{animation:specs-rule linear both;animation-timeline:view();animation-range:entry 0% cover 30%}
+  }
+}
+@keyframes hero-lift{to{transform:translateY(-10%) rotate(-5deg) scale(.94)}}
+@keyframes hero-fade{to{opacity:0}}
+@keyframes hero-settle{to{transform:translateY(-5%)}}
+@keyframes specs-rule{from{border-top-color:transparent;clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
 
 @media (max-width:1024px){
-  .screens{grid-template-columns:repeat(2,1fr);row-gap:40px}
   .lessons{grid-template-columns:repeat(2,1fr)}
   .files{grid-template-columns:repeat(2,1fr)}
   .foot-grid{grid-template-columns:1fr 1fr}
@@ -314,8 +404,6 @@ code{background:var(--paper-2);padding:1px 5px;border-radius:4px}
   :root:has(.contents){scroll-padding-top:136px}
 }
 @media (max-width:560px){
-  .screens{gap:12px;row-gap:32px}
-  .screens p{font-size:.875rem}
   .files{grid-template-columns:1fr}.file{min-height:0}
   .parts{grid-template-columns:1fr 1fr;gap:8px}.part .qty{top:12px;right:12px}.part p{font-size:.8125rem}
   .figs{grid-template-columns:1fr}

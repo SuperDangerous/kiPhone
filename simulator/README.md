@@ -8,13 +8,13 @@ The public [browser demo](../site/simulator/) runs from a static directory. It s
 
 From the repository root, run `python3 simulator/launch.py`. The launcher starts a loopback relay and opens [the local handset](http://127.0.0.1:18773/). Pass `--no-open` to skip opening the browser. To run it in the foreground use `python3 simulator/server.py --port 18773`. Python 3.10+ and a C++17 compiler are required. The server compiles the H707 screen and interaction core from [the firmware sources](../firmware/).
 
-| Input | Home | Menu |
+| Input | On a card | In a list |
 |---|---|---|
 | Hold T, release | Talk to the person on screen, then send | Go back home |
-| ↑ / ↓ | Open the pictures, one step up or down | Move to the previous or next picture |
-| Enter | Play or stop a message from this person | Pick the highlighted picture |
+| ↑ / ↓ | Step around the ring: Ask, Mom, Dad, Messages, Tools | Move to the previous or next row |
+| Enter | Play or stop this person's message, or open Messages or Tools | Play the message, or use the row |
 
-On the static site, the side keys also accept taps and holds. In the full bench the camera and grown-up controls accept clicks and the four handset inputs use the keyboard. Every menu includes a Back arrow. From Ask, press ↓, then Enter, to select Mom. Finishing a parent's reply addresses the next recording to its sender. A hold shorter than 280 ms is discarded.
+On the static site, the side keys also accept taps and holds. In the full bench the camera and grown-up controls accept clicks and the four handset inputs use the keyboard. Lists have no Back row: Talk always goes home. From Ask, press ↓ once to talk to Mom. Finishing a parent's reply addresses the next recording to its sender. A hold shorter than 280 ms is discarded.
 
 ### Audio and questions
 

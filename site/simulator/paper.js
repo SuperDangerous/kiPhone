@@ -427,6 +427,7 @@ const radio3d = (() => {
     } else {
       away = next;
       if (state.replyTo) await api("back-home");
+      tell(next === "Messages" ? "Press Select to see every message." : "Tools are for grown-ups. Press Select to open them.");
     }
     lastFrame = "";
     draw();
