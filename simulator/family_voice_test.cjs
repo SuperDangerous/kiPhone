@@ -37,7 +37,7 @@ if (!url || !fixture) throw Error("Set the isolated relay URL and microphone fix
   await page.waitForFunction(()=>!state.replyTo);
   assert.equal((await state()).target,"Dad");
   await reply();await page.keyboard.down("t");
-  await page.waitForFunction(()=>document.querySelector("#spokenScreen").textContent==="Talking to Mom");
+  await page.waitForFunction(()=>document.querySelector("#spokenScreen").textContent.startsWith("Talking to Mom"));
   await page.waitForTimeout(500);await page.keyboard.up("t");
   await page.waitForFunction(()=>state.notes.filter(n=>n.who==="Mom"&&n.dir==="out"&&n.state==="delivered").length===2);
   const final=await state();

@@ -51,25 +51,25 @@ const server = http.createServer(async (req, res) => {
       const status=p.locator("#spokenScreen");
       // Phones get the big touch keys; the drawn side keys are for wider screens.
       const hit=k=>viewport.width<=860 ? p.locator(`.pad [data-key=${k}]`) : p.locator(`#${k}Hit`);
-      await status.getByText("Ask. Ready",{exact:true}).waitFor();
+      await status.getByText("Ask",{exact:true}).waitFor();
       const clipped=await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth);
       assert.equal(clipped,false);
       await p.keyboard.down("t"); await p.waitForTimeout(500);
-      await status.getByText("Talking to Ask",{exact:true}).waitFor();
+      await status.getByText(/^Talking to Ask/).waitFor();
       await p.keyboard.up("t");
       await p.waitForFunction(()=>state.notes.some(n=>n.dir==="in"&&n.who==="Ask"));
       await p.waitForFunction(()=>state.mode==="Ready",{},{timeout:20000});
       assert.equal(await p.locator("#caption").textContent(),"Air scatters blue sunlight across the sky.");
       assert.deepEqual(await p.evaluate(() => window.hapticLog), []); // An Ask answer stays silent.
       // Activate the physical CAD keys with the pointer.
-      await hit("down").click(); await status.getByText("Mom. Ready",{exact:true}).waitFor();
-      await hit("select").click(); await status.getByText("Mom. Ready",{exact:true}).waitFor();
+      await hit("down").click(); await status.getByText("Mom",{exact:true}).waitFor();
+      await hit("select").click(); await status.getByText("Mom",{exact:true}).waitFor();
       await p.locator("summary").click();
       await p.locator("#microphone").check();
       await hit("talk").scrollIntoViewIfNeeded();
       const talk=await hit("talk").boundingBox();
       await p.mouse.move(talk.x+talk.width/2,talk.y+talk.height/2);
-      await p.mouse.down(); await status.getByText("Talking to Mom",{exact:true}).waitFor();
+      await p.mouse.down(); await status.getByText(/^Talking to Mom/).waitFor();
       await p.waitForTimeout(520); await p.mouse.up();
       await p.waitForFunction(()=>state.notes.some(n=>n.dir==="in"&&n.who==="Mom"));
       assert.ok(await p.evaluate(()=>state.notes.some(n=>n.audioURL?.startsWith("blob:"))));
@@ -98,7 +98,7 @@ const server = http.createServer(async (req, res) => {
       await p.keyboard.press("ArrowUp"); // Messages: every message, as faces.
       await status.getByText(/^Messages/).waitFor();
       await p.keyboard.press("Enter");
-      await status.getByText(/^Messages\. Mom/).waitFor();
+      await status.getByText(/^Messages · Mom/).waitFor();
       await p.keyboard.press("Enter"); // Plays on Mom's card.
       await p.waitForFunction(()=>!radio3d.menu()&&state.target==="Mom");
       // Small screens get large touch keys under the handset; they drive the same handset.

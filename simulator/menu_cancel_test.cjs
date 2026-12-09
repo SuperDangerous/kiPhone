@@ -74,7 +74,7 @@ if (!url) throw Error("Use an isolated relay.");
         ],
       );
       await p.keyboard.press("Enter");
-      assert.equal(await label(), "Ask. Ready");
+      assert.equal(await label(), "Ask");
       assert.equal((await snapshot()).target, "Ask");
     }
     await p.keyboard.down("ArrowDown");
@@ -85,12 +85,12 @@ if (!url) throw Error("Use an isolated relay.");
     await p.keyboard.press("ArrowUp");
     assert.equal(await label(), "Ask");
     await p.keyboard.press("t");
-    assert.equal(await label(), "Ask. Ready");
+    assert.equal(await label(), "Ask");
     await p.keyboard.down("ArrowUp");
     await p.keyboard.down("ArrowDown");
     await p.keyboard.up("ArrowDown");
     await p.keyboard.up("ArrowUp");
-    assert.equal(await label(), "Ask. Ready");
+    assert.equal(await label(), "Ask");
     await openMenu(p);
     await highlight(p, "Dad");
     await cancel();

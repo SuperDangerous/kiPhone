@@ -360,7 +360,7 @@ struct Paper {
   // there is no Back row.
   static constexpr int listTop = 66, listStep = 37, rowH = 32;
   void listB31(const MenuFrame &frame) {
-    label(frame.title, 38, 1, inset);
+    label(frame.title, 42, 0, inset);
     for (unsigned i = 0; i < frame.count && i < MenuFrame::capacity; ++i) {
       const int y = listTop + listStep * int(i);
       const bool chosen = frame.selected == i;

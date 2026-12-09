@@ -77,6 +77,7 @@ function play(note) {
   if (!note) { tell("Nothing to play yet. Hold Talk to send a note first."); return; }
   stopPlayback();
   const op = {note}; playback = op;
+  if (note.dir === "in") note.heard = true; // The envelope goes as soon as it plays.
   const done = () => { if (op === playback) stopPlayback(true); };
   state.mode = "Playing";
   const length = note.audioURL ? 0 : Math.max(2200, note.body.length * 52);
@@ -172,7 +173,7 @@ async function startCapture() {
   op.timer = setTimeout(() => releaseCapture(false), 30000);
   state.mode = "Recording";
   activity = {title:"Talking", caption:"to " + who, portrait:who, picture:"Mic", since:performance.now(), length:30000};
-  tell(op.recorder ? "Listening… Let go of Talk to send." : "Sample · “" + (op.question || family[who][0]) + "”");
+  tell(op.recorder ? "Listening… Let go of Talk to send." : "Pretend you said: “" + (op.question || family[who][0]) + "”");
   redraw();
 }
 async function releaseCapture(cancel = false) {
@@ -194,7 +195,7 @@ function press(key) {
   if (!state || held.has(key) || held.size) return;
   held.add(key); radio3d.motion(key,true);
   if (key === "talk") {
-    if (radio3d.menu()) { radio3d.open(); tell("Back home."); }
+    if (radio3d.menu()) radio3d.open();
     else if (radio3d.away()) tell("Talk works on a face. Press Up or Down to find Mom, Dad or Ask.");
     else startCapture();
     return;

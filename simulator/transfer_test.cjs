@@ -34,10 +34,10 @@ if (!url || !fixture)
     await p.selectOption("#coverage", "lost");
     await p.selectOption("#bandwidth", "64");
     await p.locator("#bandwidth").blur();
-    // A transfer in progress reads "Sending 40% To Dad"; plain "Sending" comes before the first bytes move.
+    // A transfer in progress reads "Sending to Dad · step 2 of 4"; plain "Sending" comes before the first bytes move.
     const onTransfer = () =>
       p.waitForFunction(() =>
-        /^Sending \d+%/.test(document.querySelector("#spokenScreen").textContent),
+        /^Sending to \w+ · step \d of 4/.test(document.querySelector("#spokenScreen").textContent),
       );
     const onScreen = (label) =>
       p.waitForFunction(
@@ -61,9 +61,9 @@ if (!url || !fixture)
     await p.keyboard.down("t");
     await onScreen("Talking");
     assert.equal(await hasSegments(), true); // Talking counts down in four steps too.
-    assert.equal(
+    assert.match(
       await p.locator("#spokenScreen").textContent(),
-      "Talking to Dad",
+      /^Talking to Dad( · step \d of 4)?$/,
     );
     await p.waitForTimeout(4700);
     await p.keyboard.up("t");

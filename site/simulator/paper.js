@@ -32,6 +32,7 @@ function createPaperPanel(canvas) {
     pending = null,
     timer,
     writes = 0,
+    dirty = 0,
     awake = true,
     coldStart = false;
   canvas.dataset.refresh = "idle";
@@ -84,7 +85,7 @@ function createPaperPanel(canvas) {
     }
     advance();
   }
-  function submit(image) {
+  function submit(image, busy = false) {
     if (!awake) return;
     if (active) {
       // The firmware overwrites a single pending frame while BUSY is high.
@@ -93,7 +94,11 @@ function createPaperPanel(canvas) {
     }
     if (writes && same(settled, image)) return;
     active = image;
-    const clean = writes++ % 6 === 0;
+    // A full clean every sixth write, as on the handset, but never in the
+    // middle of talking, sending or playing: it waits for a calm frame.
+    const clean = !writes || (!busy && dirty >= 6);
+    writes++;
+    dirty = clean ? 0 : dirty + 1;
     const erase = coldStart;
     coldStart = false;
     if (motion.matches) return finish();
@@ -410,10 +415,13 @@ const radio3d = (() => {
     signature = lastFrame = "";
     draw();
     announceSelection();
+    if (name === "Inbox") tell("Up and Down pick a message. Select plays it.");
+    else if (name === "Device") tell("Grown-up tools. Select uses the highlighted row.");
   }
   async function back() {
     if (state.replyTo) await api("back-home");
     go("");
+    tell("Back to the " + (away || state.target) + " card.");
   }
   // Up and Down step around the ring. Landing on a person also makes them the target.
   async function step(dir) {
@@ -455,10 +463,13 @@ const radio3d = (() => {
       return incoming.map((n) => [
         n.who,
         async () => {
+          // Switch to the sender and start playing before drawing, so the
+          // screen goes straight from the list to them, with no stray card.
           away = null;
-          go("");
+          page = ""; entries = []; signature = lastFrame = "";
           if (people.includes(n.who) && n.who !== state.target) await api("target", { who: n.who });
           await api("listen", { id: n.id });
+          draw();
         },
         n.who,
         n.id,
@@ -546,10 +557,10 @@ const radio3d = (() => {
           }
         }
       } else if (people.includes(op.portrait)) marks(ring.indexOf(op.portrait));
-      spoken.textContent = [op.title, value, op.caption]
+      spoken.textContent = [op.title, op.caption, steps === null ? "" : "· step " + Math.max(steps, 1) + " of 4"]
         .filter(Boolean)
         .join(" ");
-      panel.submit(frame());
+      panel.submit(frame(), true);
       return;
     }
     if (!page && away && on) {
@@ -562,7 +573,7 @@ const radio3d = (() => {
       write(away, (width - measure(away, 2)) / 2, nameY, 2);
       if (away === "Messages" && unread) drawIcon("Mail", (width - 48) / 2, slotY, false, 3);
       marks(ring.indexOf(away));
-      spoken.textContent = away + (away === "Messages" && unread ? ". New message" : "");
+      spoken.textContent = away + (away === "Messages" && unread ? " · new message" : "");
       panel.submit(frame());
       return;
     }
@@ -573,8 +584,7 @@ const radio3d = (() => {
       ctx.putImageData(boardFrame(), 0, 0);
       spoken.textContent = on
         ? (state.replyTo ? "Reply to " + state.replyTo : state.target) +
-          ". " +
-          state.mode
+          (state.mode === "Ready" ? "" : " · " + state.mode)
         : "Asleep";
       if (on) panel.submit(frame());
       else panel.power(false, frame());
@@ -624,7 +634,7 @@ const radio3d = (() => {
     if (signature === sig) return;
     signature = sig;
     background();
-    write(fit(pageTitle(page), contentWidth, 1), inset, 38, 1);
+    write(fit(pageTitle(page), contentWidth, 0), inset, 42, 0);
     const listTop = 66, listStep = 37, rowH = 32;
     const rows = entries.map((e) => [e[0], e[2] ?? e[0], e[4]]).concat(readings.map((r) => [r, "None", false, true]));
     rows.forEach(([label, symbol, fresh, reading], i) => {
@@ -653,8 +663,8 @@ const radio3d = (() => {
       if (fresh) drawIcon("Mail", width - inset - 22, y + 10, chosen);
     });
     const chosenRow = entries[index];
-    spoken.textContent = pageTitle(page) + ". " + (chosenRow?.[0] || "") + (chosenRow?.[4] ? ", new" : "") +
-      (readings.length ? ". " + readings.join(". ") : "");
+    spoken.textContent = [pageTitle(page), (chosenRow?.[0] || "") + (chosenRow?.[4] ? ", new" : ""), ...readings]
+      .filter(Boolean).join(" · ");
     panel.submit(frame());
   }
   function drawIcon(name, x, y, inverse = false, scale = 1) {
