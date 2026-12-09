@@ -340,11 +340,31 @@ html:not(.js) .beat-shot{display:block;width:180px;height:auto;margin-top:20px;i
 .chapter .plate figcaption{margin-top:10px;text-align:center}
 .figs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:28px 0;align-items:start}.figs .plate{margin:0}
 .chapter .cutout{margin:32px auto;max-width:440px}.chapter .cutout img{display:block;width:100%;height:auto;filter:drop-shadow(0 18px 22px rgb(19 33 30 / .16))}.chapter .cutout figcaption{margin-top:12px;text-align:center}
-.glance{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(16px,2.4vw,32px);margin:clamp(28px,4vw,48px) 0 0;padding-top:20px;border-top:1px solid var(--ink)}
+.glance{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(16px,2.4vw,32px);margin:clamp(28px,4vw,48px) 0 clamp(48px,7vw,88px);padding-top:20px;border-top:1px solid var(--ink)}
 .glance dd{margin:8px 0 0;color:var(--ink-2);font-size:.9375rem;line-height:1.45}
 @media (max-width:860px){.glance{grid-template-columns:1fr 1fr}}
 @media (max-width:480px){.glance{grid-template-columns:1fr;gap:14px}}
-.chapter .cutout.wide{max-width:68ch;margin-inline:0}.chapter .cutout.wide figcaption{display:grid;grid-template-columns:1fr 1.4fr}
+.chapter .cutout.wide{max-width:68ch;margin-inline:0}
+.chapter .photo{max-width:min(68ch,560px);margin:28px 0}.chapter .photo img{display:block;width:100%;height:auto;border-radius:var(--radius)}.chapter .photo figcaption{margin-top:10px}
+/* Wiring diagram: drawn in the page's own type and colours. */
+.diagram{margin:36px 0;max-width:none;overflow-x:auto;scrollbar-width:thin}
+.swipe{display:none}
+@media (max-width:700px){.diagram .wiring{min-width:640px}.swipe{display:inline}}.diagram figcaption{margin-top:10px}
+.wiring{display:block;width:100%;height:auto;overflow:visible}
+.wiring .w{fill:none;stroke:var(--ink-2);stroke-width:1.6;stroke-linejoin:round}
+.wiring .j{fill:var(--ink)}
+.wiring .board{fill:#dfe9e1;stroke:#9fb9aa;stroke-width:1.5}
+.wiring .part{fill:var(--card);stroke:var(--line-2);stroke-width:1.5}
+.wiring .key{fill:var(--shell-pale);stroke:#9fb4b8}.wiring .talk{fill:var(--signal);stroke:#e8742d}
+.wiring .res{fill:var(--paper);stroke:var(--ink-2);stroke-width:1.5}
+.wiring .spk{fill:var(--paper-2);stroke:var(--ink-2);stroke-width:1.5}
+.wiring text{font-family:var(--mono);font-size:14px;fill:var(--ink-2)}
+.wiring .name{font-family:var(--sans);font-size:17px;font-weight:600;fill:var(--ink)}
+.wiring .sub{font-size:12px;fill:var(--ink-3)}
+.wiring .keyname{font-family:var(--sans);font-size:15px;font-weight:600;fill:var(--ink)}
+.wiring .val{font-size:13px;fill:var(--ink-3)}
+.wiring .pinb{font-family:var(--sans);font-size:15px;font-weight:600;fill:var(--ink)}.chapter .cutout.wide figcaption{display:grid;grid-template-columns:1fr 1fr}.chapter .cutout.wide.uneven figcaption{grid-template-columns:1fr 1.4fr}.chapter .cutout.wide.three figcaption{grid-template-columns:repeat(3,1fr)}
+.chapter .cutout:not(.wide) img{max-height:540px;width:auto;max-width:100%;margin-inline:auto}
 .callout{display:grid;grid-template-columns:auto 1fr;gap:14px;margin:28px 0;padding:18px 20px;border-radius:var(--radius-s);background:var(--paper-2);border:1px solid var(--line-2);max-width:68ch}
 .callout::before{content:"!";display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--paper);font-weight:700;font-size:.875rem}
 .callout p{color:var(--ink);margin:0}
@@ -374,14 +394,16 @@ code,pre,kbd{font-family:var(--mono);font-size:.875em}
 code{background:var(--paper-2);padding:1px 5px;border-radius:4px}
 
 /* Visual parts list */
-.parts{list-style:none;padding:0;margin:28px 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
-.part{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--radius-s);padding:8px 8px 16px;display:flex;flex-direction:column}
-.part img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:contain;background:var(--paper);border-radius:6px;margin-bottom:14px}
-.part .qty{position:absolute;top:16px;right:16px;font-family:var(--mono);font-size:.75rem;font-weight:500;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:1px 8px}
-.part h3{font-size:1rem;letter-spacing:-.01em;line-height:1.25;margin:0 8px}
-.part p{font-size:.8438rem;line-height:1.45;color:var(--ink-3);margin:6px 8px 0;max-width:none}
+.parts{list-style:none;padding:0;margin:28px 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:28px 24px}
+/* Parts stand on the page like the handset does: no cards, no wells. */
+.part{position:relative;border-top:1px solid var(--line);padding:0 0 4px;display:flex;flex-direction:column}
+.part img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:contain;padding:8px 6%;margin-bottom:10px;filter:drop-shadow(0 10px 12px rgb(19 33 30 / .12))}
+.part .qty{position:absolute;top:10px;right:0;font-family:var(--mono);font-size:.75rem;font-weight:500;color:var(--ink-3)}
+.parts-note{margin-top:8px;font-size:.875rem;color:var(--ink-3)}
+.part h3{font-size:1rem;letter-spacing:-.01em;line-height:1.25;margin:0}
+.part p{font-size:.8438rem;line-height:1.45;color:var(--ink-3);margin:6px 0 0;max-width:none}
 .part p a{color:var(--ink-2)}
-.part.printed img{background:#e9eee9}
+
 .chapter .parts-group,.parts-group{font-family:var(--mono);font-size:.75rem;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);margin:36px 0 0;display:flex;align-items:center;gap:12px}
 .parts-group::after{content:"";flex:1;height:1px;background:var(--line)}
 
@@ -433,7 +455,7 @@ code{background:var(--paper-2);padding:1px 5px;border-radius:4px}
 }
 @media (max-width:560px){
   .files{grid-template-columns:1fr}.file{min-height:0}
-  .parts{grid-template-columns:1fr 1fr;gap:8px}.part .qty{top:12px;right:12px}.part p{font-size:.8125rem}
+  .parts{grid-template-columns:1fr 1fr;gap:20px 14px}.part p{font-size:.8125rem}
   .figs{grid-template-columns:1fr}
   .lessons{grid-template-columns:1fr;gap:10px}
   .lessons li{display:grid;grid-template-columns:112px minmax(0,1fr);column-gap:16px;padding:14px 0 18px;align-items:start}
