@@ -130,7 +130,7 @@
     const count = shelf.querySelector(".shelf-count b");
     const bar = shelf.querySelector(".shelf-bar i");
     const cards = [...track.children];
-    const wide = matchMedia("(min-width:1025px) and (min-height:720px) and (prefers-reduced-motion:no-preference)");
+    const wide = matchMedia("(min-width:1025px) and (min-height:820px) and (prefers-reduced-motion:no-preference)");
     let distance = 0, raf = false;
     const layout = () => {
       shelf.classList.toggle("pinned", wide.matches);

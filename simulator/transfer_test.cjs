@@ -63,7 +63,7 @@ if (!url || !fixture)
     assert.equal(await hasSegments(), true); // Talking counts down in four steps too.
     assert.equal(
       await p.locator("#spokenScreen").textContent(),
-      "Talking To Dad",
+      "Talking to Dad",
     );
     await p.waitForTimeout(4700);
     await p.keyboard.up("t");
@@ -79,7 +79,7 @@ if (!url || !fixture)
     await p.selectOption("#coverage", "good");
     await onTransfer();
     assert.equal(await hasSegments(), true);
-    assert.match(await p.locator("#spokenScreen").textContent(), /To Dad$/);
+    assert.match(await p.locator("#spokenScreen").textContent(), /to Dad$/);
     const a = (await snapshot()).activity,
       started = performance.now();
     await p.waitForTimeout(2200);
@@ -134,7 +134,7 @@ if (!url || !fixture)
     await p.fill("#script", "Why does the moon shine?");
     await p.locator("#script").blur();
     await p.keyboard.down("t");
-    await onScreen("Talking To Mom");
+    await onScreen("Talking to Mom");
     await p.waitForTimeout(450);
     await p.keyboard.up("t");
     await p.waitForFunction(async () =>

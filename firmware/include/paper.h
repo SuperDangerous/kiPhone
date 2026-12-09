@@ -302,15 +302,16 @@ struct Paper {
       if (i >= done) { rect(x + 2, stepsY + 2, 4, 4, false); } // A ring with a 2-unit wall.
     }
   }
-  // Where you are in the ring: five small marks on the same row as the steps,
-  // the current card a longer bar. It answers "is there more?" without arrows.
-  static constexpr int marksY = 249, markH = 6, markGap = 5;
+  // Where you are in the ring: five thin dashes on the same row as the steps,
+  // the current card a longer, heavier bar. Flat lines never read as the round
+  // progress steps. It answers "is there more?" without arrows.
+  static constexpr int marksY = 251, markW = 8, markLong = 20, markGap = 5;
   void marks(int at) {
-    int x = (layoutWidth - (3 * markH + (cardCount - 1) * (markH + markGap))) / 2;
+    int x = (layoutWidth - (markLong + (cardCount - 1) * (markW + markGap))) / 2;
     for (int i = 0; i < cardCount; ++i) {
-      const int w = i == at ? 3 * markH : markH;
-      rect(x + 1, marksY, w - 2, markH); rect(x, marksY + 1, w, markH - 2); // Rounded by one unit.
-      x += w + markGap;
+      if (i == at) rect(x, marksY - 1, markLong, 4);
+      else rect(x, marksY, markW, 2);
+      x += (i == at ? markLong : markW) + markGap;
     }
   }
   void drawB31(const Handset &h, int queued, int unread,
@@ -359,7 +360,7 @@ struct Paper {
   // there is no Back row.
   static constexpr int listTop = 66, listStep = 37, rowH = 32;
   void listB31(const MenuFrame &frame) {
-    label(frame.title, 34, 2, inset);
+    label(frame.title, 38, 1, inset);
     for (unsigned i = 0; i < frame.count && i < MenuFrame::capacity; ++i) {
       const int y = listTop + listStep * int(i);
       const bool chosen = frame.selected == i;

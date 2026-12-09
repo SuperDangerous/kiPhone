@@ -528,7 +528,7 @@ void menuFrame(MenuFrame &frame) {
     }
     const int mib = device::cardMiB.load();
     if (mib > 0) snprintf(value, sizeof(value), "SD: %d MiB", mib);
-    row(mib > 0 ? value : mib < 0 ? "Checking SD" : "No readable SD", MenuIcon::None);
+    row(mib > 0 ? value : mib < 0 ? "Checking SD" : "No SD card", MenuIcon::None);
     frame.selected = 0;
 #endif
   } else if (menuFiles.empty()) {
@@ -628,7 +628,11 @@ void buttons(int talkEdge, navigation::Key key) {
     cardCue = false;
     if (page != Page::Home) chooseEntry();
     else if (radio.mode == Listening) { radio.mode = Ready; stopSound(); }
-    else if (card == Paper::CardMessages) openPage(Page::Inbox);
+    else if (card == Paper::CardMessages) {
+      // An empty Messages card stays put: no page of words for a child to read.
+      openPage(Page::Inbox);
+      if (menuFiles.empty()) page = Page::Home;
+    }
     else if (card == Paper::CardTools) openPage(Page::Device);
     else {
       const int channel = replyTarget >= 0 ? replyTarget : int(radio.target);
@@ -701,9 +705,9 @@ void screen() {
   // Four coarse steps: each one is a partial e-ink refresh, so no more than four.
   s.progress = -1;
   if (radio.mode == Recording)
-    s.progress = int8_t(min<uint32_t>(4, (millis() - radio.recordingAt) * 4 / pocket::maxRecording));
+    s.progress = int8_t(min<uint32_t>(4, (millis() - radio.recordingAt) * 4 / pocket::maxRecording + 1));
   else if (radio.mode == Listening && playing && playing.size())
-    s.progress = int8_t(min<uint32_t>(4, uint32_t(uint64_t(playing.position()) * 4 / playing.size())));
+    s.progress = int8_t(min<uint32_t>(4, uint32_t(uint64_t(playing.position()) * 4 / playing.size()) + 1));
   String from = radio.mode == Listening ? playingName : firstNew;
 #ifdef KIPHONE_B31
   if (radio.mode != Listening) from = channelNew[int(s.handset.target)];

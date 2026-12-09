@@ -379,15 +379,15 @@ const radio3d = (() => {
   const ring = ["Ask", "Mom", "Dad", "Messages", "Tools"];
   const people = ["Ask", "Mom", "Dad"];
   let away = null; // "Messages" or "Tools" while one of those cards shows.
-  const marksY = 249, markH = 6, markGap = 5;
+  // Thin dashes, the current card a longer, heavier bar (paper.h marks()).
+  const marksY = 251, markW = 8, markLong = 20, markGap = 5;
   function marks(at) {
     ctx.fillStyle = dark;
-    let x = (width - (3 * markH + (ring.length - 1) * (markH + markGap))) / 2;
+    let x = (width - (markLong + (ring.length - 1) * (markW + markGap))) / 2;
     for (let i = 0; i < ring.length; i++) {
-      const w = i === at ? 3 * markH : markH;
-      ctx.fillRect(x + 1, marksY, w - 2, markH);
-      ctx.fillRect(x, marksY + 1, w, markH - 2);
-      x += w + markGap;
+      if (i === at) ctx.fillRect(x, marksY - 1, markLong, 4);
+      else ctx.fillRect(x, marksY, markW, 2);
+      x += (i === at ? markLong : markW) + markGap;
     }
   }
   function drawPicture(name, x, y, scale, ink = true) {
@@ -502,10 +502,10 @@ const radio3d = (() => {
       // Four coarse steps, as on the handset: from a transfer's bytes, or
       // from elapsed time when the op gives a start and a length.
       let steps = null;
-      if (op.transfer) steps = Math.min(4, Math.floor((4 * op.done) / op.total));
+      if (op.transfer) steps = Math.min(4, Math.floor((4 * op.done) / op.total) + 1);
       else if (op.since !== undefined && op.length) {
         const elapsed = performance.now() - op.since;
-        steps = Math.min(4, Math.floor((4 * elapsed) / op.length));
+        steps = Math.min(4, Math.floor((4 * elapsed) / op.length) + 1);
         clearTimeout(stepTimer);
         if (steps < 4) stepTimer = setTimeout(draw, op.length / 4 - (elapsed % (op.length / 4)) + 20);
       }
@@ -530,7 +530,7 @@ const radio3d = (() => {
         write(op.portrait, (width - measure(op.portrait, style)) / 2, nameY, style);
       }
       ctx.fillStyle = dark;
-      const picture = op.transfer ? "Mail" : op.picture;
+      const picture = op.transfer ? (op.title === "Arriving" ? "Mail" : "Wait") : op.picture;
       if (picture) drawIcon(picture, (width - 48) / 2, slotY, false, 3);
       if (steps !== null) {
         // Four 8 x 8 discs under the glyph; unfilled ones keep a 2-unit wall.
@@ -586,9 +586,9 @@ const radio3d = (() => {
     const items = options();
     let readings = [];
     if (page === "Device") {
-      readings = gpsPhase === "fixed" ? ["3D fix (demo)", "Lat 48.85837", "Lon 2.29448"] :
+      readings = gpsPhase === "fixed" ? ["3D fix", "Lat 48.85837", "Lon 2.29448"] :
         [gpsPhase === "searching" ? "Finding satellites" : "GPS off"];
-      readings.push("No readable SD");
+      readings.push("No SD card");
     }
     // Five rows fit, as in listB31; a longer list pages with More.
     const slots = 5 - Math.min(readings.length, 5 - items.length);
@@ -624,7 +624,7 @@ const radio3d = (() => {
     if (signature === sig) return;
     signature = sig;
     background();
-    write(fit(pageTitle(page), contentWidth, 2), inset, 34, 2);
+    write(fit(pageTitle(page), contentWidth, 1), inset, 38, 1);
     const listTop = 66, listStep = 37, rowH = 32;
     const rows = entries.map((e) => [e[0], e[2] ?? e[0], e[4]]).concat(readings.map((r) => [r, "None", false, true]));
     rows.forEach(([label, symbol, fresh, reading], i) => {
@@ -695,7 +695,11 @@ const radio3d = (() => {
   }
   function choose(i = index) {
     if (!page) {
-      if (away === "Messages") go("Inbox");
+      if (away === "Messages") {
+        // Nothing to open yet: the card stays, as on the handset.
+        if (!state.notes.some((n) => n.dir === "in" && n.state === "delivered")) tell("No messages yet. They show up here when someone sends one.");
+        else go("Inbox");
+      }
       else if (away === "Tools") go("Device");
       return Promise.resolve();
     }

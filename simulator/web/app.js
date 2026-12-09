@@ -133,16 +133,16 @@ function handsetActivity() {
     caption: direction + " " + who,
     portrait: who,
   });
-  if (uploading) return { ...addressed("Sending", "To", upload?.who || state.target), picture: "Mail" };
+  if (uploading) return { ...addressed("Sending", "to", upload?.who || state.target), picture: "Wait" };
   if (upload) return { title: "Not sent yet", caption: "Saved on kiPhone", portrait: upload.who, picture: "Wait" };
   if (state.mode === "Recording")
-    return { ...addressed("Talking", "To", state.captureWho || capture?.who || state.target), picture: "Mic",
+    return { ...addressed("Talking", "to", state.captureWho || capture?.who || state.target), picture: "Mic",
       ...(capture?.pressedAt !== undefined ? { since: capture.pressedAt, length: 30000 } : {}) };
   if (state.playing)
     return {
       ...addressed(
         "Playing",
-        "From",
+        "from",
         state.notes.find((n) => n.id === state.playing)?.who || "family",
       ),
       picture: "Speaker",
@@ -165,16 +165,16 @@ function handsetActivity() {
     a.total > 0
   ) {
     return {
-      ...addressed(arriving ? "Arriving" : "Sending", arriving ? "From" : "To", who),
+      ...addressed(arriving ? "Arriving" : "Sending", arriving ? "from" : "to", who),
       transfer: true,
       done: a.done,
       total: a.total,
     };
   }
-  if (arriving) return { ...addressed("New message", "From", who), picture: "Mail" };
+  if (arriving) return { ...addressed("New message", "from", who), picture: "Mail" };
   if (who === "Ask" && ["Thinking", "Making reply"].includes(a.stage))
-    return { title: "Thinking", caption: "About your question", portrait: "Ask", picture: "Wait" };
-  return { ...addressed("Sending", "To", who), picture: "Wait" };
+    return { title: "Thinking", caption: "about your question", portrait: "Ask", picture: "Wait" };
+  return { ...addressed("Sending", "to", who), picture: "Wait" };
 }
 function childPanel(v) {
   const sourced = v.notes.find(n=>n.source);
