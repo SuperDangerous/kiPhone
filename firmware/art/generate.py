@@ -33,6 +33,34 @@ def pictures():
     return out
 
 
+def on_ink(rows):
+    """The paper to draw for a face on a chosen (inked) list row.
+
+    Simply inverting a face would give it dark skin and white hair. Instead the
+    face keeps its look: everything the outside can't reach (skin, the inside of
+    the bubble) is paper, the drawing's ink stays ink, and a 1-dot paper outline
+    separates the whole figure from the dark bar.
+    """
+    h, w = len(rows), len(rows[0])
+    ink = [[ch == "#" for ch in row] for row in rows]
+    outside = [[False] * w for _ in range(h)]
+    todo = [(x, y) for y in range(h) for x in range(w)
+            if (x in (0, w - 1) or y in (0, h - 1)) and not ink[y][x]]
+    while todo:  # Flood the paper in from the edges, 4-connected.
+        x, y = todo.pop()
+        if outside[y][x] or ink[y][x]:
+            continue
+        outside[y][x] = True
+        todo += [(x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))
+                 if 0 <= x + dx < w and 0 <= y + dy < h]
+    figure = [[not outside[y][x] for x in range(w)] for y in range(h)]
+    def edge(x, y):
+        return any(figure[y + dy][x + dx] for dy in (-1, 0, 1) for dx in (-1, 0, 1)
+                   if 0 <= x + dx < w and 0 <= y + dy < h)
+    return ["".join("#" if (figure[y][x] and not ink[y][x]) or (not figure[y][x] and edge(x, y)) else "."
+                    for x in range(w)) for y in range(h)]
+
+
 def pack(rows):
     # Rows top to bottom, most significant bit first, each row padded to a byte.
     out = bytearray()
@@ -47,6 +75,7 @@ def pack(rows):
 
 def main():
     art = pictures()
+    art += [(name + "OnInk", on_ink(rows)) for name, rows in art if name in ("Ask", "Mom", "Dad")]
     data, table = bytearray(), bytearray([len(art)])
     for _, rows in art:
         table += struct.pack("<HHI", len(rows[0]), len(rows), len(data))

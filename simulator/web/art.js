@@ -132,12 +132,14 @@
     if (!rect.width) return;
     const [cx, cy, sw, sh] = handsetCAD.front.screen;
     const snap = n => Number.isInteger(dpr) ? Math.round(n) : Math.round(n*dpr)/dpr;
-    // Prefer a whole number of physical pixels per ink dot. On smaller screens
-    // use fractional reduction as needed to keep every row and the Back arrow visible.
+    // A whole number of physical pixels per dot (3 x 3 panel pixels), so every dot is
+    // the same size. Zoomed out, the handset is sized from the screen, not the other way.
+    const perDot = s => Math.max(1, Math.floor(s*3*dpr + 1e-6))/(3*dpr);
     const maxScale = Math.min((rect.height-110)/ink.height, (rect.width-36)/ink.width);
-    const unit = Math.floor(maxScale*dpr) >= 1 ? Math.floor(maxScale*dpr)/dpr : maxScale;
-    const height = whole ? Math.min((rect.height-90)*0.98,rect.width/handsetCAD.front.aspect)
-                         : ink.height*unit/sh;
+    const fw = handsetCAD.front.aspect*sw; // Screen width per unit of handset height.
+    const fitted = Math.min((rect.height-90)*0.98,rect.width/handsetCAD.front.aspect);
+    const unit = whole ? perDot(fitted*fw/ink.width) : perDot(maxScale);
+    const height = whole ? ink.width*unit/fw : ink.height*unit/sh;
     for (const pose of stage.querySelectorAll(".pose")) {
       const view = pose.closest("figure").dataset.view;
       const model = handsetCAD[view];
@@ -149,9 +151,9 @@
         Object.assign(screen.style,{
           left:(snap(rect.x+dx+width*(cx-sw/2))-rect.x-dx)+"px",
           top:(snap(rect.y+dy+height*(cy-sh/2))-rect.y-dy)+"px",
-          width:(whole ? width*sw : ink.width*unit)+"px", height:(whole ? height*sh : ink.height*unit)+"px"
+          width:ink.width*unit+"px", height:ink.height*unit+"px"
         });
-        const panelScale = whole ? height*sh/ink.height : unit;
+        const panelScale = unit;
         Object.assign(ink.style, {width:ink.width+"px", height:ink.height+"px",
           transformOrigin:"0 0", transform:"scale("+panelScale+")"});
       } else if (view === "left") {

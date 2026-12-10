@@ -85,11 +85,11 @@ const server = http.createServer(async (req, res) => {
       await p.keyboard.press("t"); // Nobody to talk to on Tools.
       assert.equal(await p.evaluate(()=>state.mode),"Ready");
       await p.keyboard.press("Enter");
-      await status.getByText(/Tools.*Where am I\?.*GPS off/).waitFor();
+      await status.getByText(/Tools.*Where am I\?.*No memory card/).waitFor();
       await p.keyboard.press("Enter");
       await status.getByText(/Stop looking.*Finding satellites/).waitFor();
       await p.keyboard.press("Enter");
-      await status.getByText(/Where am I\?.*GPS off/).waitFor();
+      await status.getByText(/Where am I\?.*No memory card/).waitFor();
       await p.keyboard.press("Enter");
       await status.getByText(/3D fix.*48.85837.*2.29448/).waitFor();
       await p.keyboard.press("t"); // Talk always goes home.

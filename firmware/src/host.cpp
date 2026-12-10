@@ -53,7 +53,8 @@ extern "C" const uint8_t *radio_paper(int link, int queued, int unread,
   return p.bits;
 }
 // A B31 list page. Rows are separated by newlines; icons holds one digit per
-// row (a MenuIcon value, or '-' for none) and fresh a '1' for each unheard row.
+// row (a MenuIcon value, '-' for none, or '_' for the first row set apart at the
+// foot of the page) and fresh a '1' for each unheard row.
 extern "C" const uint8_t *radio_list_paper(const char *title, const char *rows, const char *icons,
                                            const char *fresh, int selected, int unread, int clock, int gps) {
   static pocket::Paper p;
@@ -65,6 +66,7 @@ extern "C" const uint8_t *radio_list_paper(const char *title, const char *rows, 
     snprintf(frame.rows[frame.count], sizeof frame.rows[0], "%.*s", n, row);
     const char icon = icons[frame.count];
     frame.icons[frame.count] = icon >= '0' && icon <= '9' ? static_cast<pocket::MenuIcon>(icon - '0') : pocket::MenuIcon::None;
+    if (icon == '_' && !frame.apart) frame.apart = frame.count;
     frame.fresh[frame.count] = fresh[frame.count] == '1';
     row = end ? end + 1 : row + n;
   }

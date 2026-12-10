@@ -81,7 +81,7 @@ Everything on the panel is made of **dots**: squares of 3 × 3 panel pixels, a 1
 
 ### Pictures and glyphs
 
-- The pictures are pixel art in [firmware/art/pictures.txt](firmware/art/pictures.txt), one character per dot. `python3 firmware/art/generate.py` bakes them into `firmware/include/b31_art.h`. Mom has a bob and a bun; Dad has glasses; Ask is a speech bubble. Messages is two envelopes; Tools is three sliders, because it is for grown-ups.
+- The pictures are pixel art in [firmware/art/pictures.txt](firmware/art/pictures.txt), one character per dot. `python3 firmware/art/generate.py` bakes them into `firmware/include/b31_art.h`. Mom has a bob and a bun; Dad has glasses; Ask is a speech bubble. Messages is two envelopes; Tools is a spanner on the diagonal, open jaw at the top and ring at the bottom, symmetric about its own axis. The sleep screen's moon is a crescent, symmetric about its diagonal.
 - Lists show the same 32 × 32 drawings at one dot per pixel, so a face means the same thing everywhere.
 - **State glyphs**, 16 × 16 at 3 dots per pixel: microphone (talking), speaker (playing), hourglass (waiting), check (delivered), letter (arriving). They are mirror-symmetric where the object is, with straight or 45-degree edges. One at a time, in the slot.
 - The letter in the slot and the envelope in the status bar are the same drawing.
@@ -114,9 +114,11 @@ A card with something unheard says so in the slot: the number in a filled disc, 
 
 Messages and Tools open as lists: the title in L at the left margin, then rows 40 dots tall, four to a page. Each row has a 32-dot picture with 4 dots of space around it, then the name in M, centred on the row.
 
-- The chosen row is a solid bar with pixel-rounded corners. Its picture sits on a paper tile with a 2-dot ink margin, so a face is never shown in negative.
+- The chosen row is one dark bar with pixel-rounded corners, and everything on it is drawn in paper: the name, the envelope and the picture, 4 dots in from the bar's left, top and bottom edges.
+- A face on the bar is not simply inverted, which would give it dark skin and white hair. It is drawn for the dark: skin and the inside of the bubble in paper, the drawing's own lines in ink, and a 1-dot paper outline around the whole figure. `firmware/art/generate.py` makes these from the ordinary pictures (`AskOnInk`, `MomOnInk`, `DadOnInk`).
 - A row nobody has heard carries the status bar's envelope at its right end.
-- Readings on Tools sit in S under a 1-dot rule and cannot be chosen.
+- Readings answer the row above them and sit directly under it in S, 6 dots below the bar: on Tools, what Where am I? found, once it has been asked. They cannot be chosen.
+- Something unrelated to the rows sits apart at the foot of the page, under a 1-dot rule, its baseline on the dot row's bottom edge: on Tools, the memory card ("Memory card 2.0 GB" or "No memory card").
 - There is no Back row: Talk always goes home.
 
 ### Status bar
@@ -136,7 +138,8 @@ The time on the left; envelope, GPS, signal and battery on the right. Every mark
 - Other product renders and CAD views sit on `--paper-2` or a pale grey-green plate.
 - Bought parts in [site/assets/parts](site/assets/parts/) are real photos, cut out onto a clear background at 640 × 480 with no plate behind them. Only use a photo whose licence allows reuse, and record its source and licence in [CREDITS.md](site/assets/parts/CREDITS.md). If there is no such photo of the exact part, a photo of the same kind of part is fine, as long as CREDITS.md says so.
 - Printed parts, and bought parts still waiting for a photo, are rendered from [the assembly](site/assets/handset.glb) with one camera angle and lighting. To rebuild them after a CAD change, run `npm ci` and `npm run parts` in [tools/viewer](tools/viewer/). Files listed in CREDITS.md are skipped.
-- E-paper frames from [site/simulator/frames](site/simulator/frames/) are 480 × 800, the panel's own pixels. Show them at that size or a whole multiple with `image-rendering: pixelated`. Where the page sets a size that is not a whole multiple, let the browser scale them smoothly: pixelated scaling at a fraction drops or doubles dots unevenly.
+- A live e-paper screen (the simulator, the bench and the How it works story) is shown at a whole number of device pixels per dot, so every dot is the same size. [site.js](site/assets/site.js) sizes the handset drawing from the screen: it picks the largest width of 160 × k device pixels that fits, puts the screen's corner on a device pixel and scales the 480 × 800 frame with a transform and `image-rendering: pixelated`. On a 1x display that means 160 or 320 CSS pixels. Never size a live screen in percentages: layout rounds to 1/64 px and drops a row.
+- Screens baked into a photo or render (the hero, the social card, the 3D model) are scaled smoothly with the picture around them.
 
 ## Motion
 

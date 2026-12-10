@@ -104,7 +104,7 @@ The status bar draws every mark 12 units tall with the same 2-unit stroke, inclu
 | Storage or audio fault | "Memory full. Ask a grown-up" or "Ask a grown-up for help" |
 | Home ring | Ask, Mom, Dad, **Messages** and **Tools**, one card at a time, with a row of five dots at the bottom (the current card's dot is filled). Up and Down step around the ring. |
 | Messages | Every received message as a row of faces, newest first. A small envelope marks the unheard ones. Select plays it on its sender's card. |
-| Tools | **Where am I?** finds a GPS fix outdoors. "Try outside" if none is found. |
+| Tools | **Where am I?** finds a GPS fix outdoors and shows it underneath. "Try outside" if none is found. The memory card sits apart at the foot of the page: its size, or "No memory card". |
 
 ## Fonts and menu audio
 

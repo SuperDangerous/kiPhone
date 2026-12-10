@@ -195,7 +195,8 @@ const radio3d = (() => {
     lastFrame = "";
   // The pictures and glyphs from firmware/art/generate.py, in b31_art.h order.
   const artNames = ["Ask", "Mom", "Dad", "Messages", "Tools",
-    "Mic", "Speaker", "Wait", "Check", "Moon", "Mail", "Dot", "Ring"];
+    "Mic", "Speaker", "Wait", "Check", "Moon", "Mail", "Dot", "Ring",
+    "AskOnInk", "MomOnInk", "DadOnInk"];
   let art;
   fetch("eink-art.bin")
     .then(async (response) => {
@@ -575,11 +576,13 @@ const radio3d = (() => {
     const keyOf = (row) => row?.[3] ?? row?.[0];
     const focused = keyOf(entries[index]);
     const items = options();
-    let readings = [];
+    // Tools: what Where am I? found sits under it once asked; the memory card
+    // is a thing of its own at the foot of the page.
+    let readings = [], apart = [];
     if (page === "Device") {
       readings = gpsPhase === "fixed" ? ["3D fix", "Lat 48.85837", "Lon 2.29448"] :
-        [gpsPhase === "searching" ? "Finding satellites" : "GPS off"];
-      readings.push("No SD card");
+        gpsPhase === "searching" ? ["Finding satellites"] : [];
+      apart = ["No memory card"];
     }
     // Four rows to a page, as in listB31; the dot row shows the page.
     entries = items;
@@ -598,9 +601,9 @@ const radio3d = (() => {
     signature = sig;
     background();
     // The list layout of paper.h listB31: the title in L, rows of a picture
-    // and a name in M, four to a page. The chosen row is a solid bar with
-    // its picture on a paper tile; an unheard row carries the envelope;
-    // readings sit in S under a 1-dot rule and cannot be chosen.
+    // and a name in M, four to a page. The chosen row is one dark bar with its
+    // face drawn for the dark; an unheard row carries the envelope; readings
+    // sit in S under the last row, and a section set apart under a 1-dot rule.
     text(pageTitle(page), 49, L, margin);
     const perPage = 4, rowH = 40, pages = Math.ceil(entries.length / perPage), shown = Math.floor(index / perPage);
     let y = 58;
@@ -611,8 +614,8 @@ const radio3d = (() => {
       if (chosen) bar(margin - 2, y, dotsW - 2 * margin + 4, rowH, [3, 1, 1]);
       let x = margin + 4;
       if (people.includes(symbol)) {
-        if (chosen) bar(margin, y + 2, 36, 36, [2, 1], false);
-        blit(symbol, margin + 2, y + 4);
+        if (chosen) blit(symbol + "OnInk", margin + 2, y + 4, 1, false);
+        else blit(symbol, margin + 2, y + 4);
         x = margin + 40;
       }
       let room = dotsW - margin - 4 - x;
@@ -623,20 +626,22 @@ const radio3d = (() => {
       text(label, y + Math.floor((rowH + capHeight(M)) / 2), M, x, !chosen, room);
       y += rowH;
     });
-    if (readings.length) {
+    y += 6;
+    for (const reading of readings) {
+      y += capHeight(S);
+      text(reading, y, S, margin + 4);
       y += 6;
-      dots(margin, y, dotsW - 2 * margin, 1);
-      y += 6;
-      for (const reading of readings) {
-        y += capHeight(S);
-        text(reading, y, S, margin);
-        y += 6;
-      }
+    }
+    if (apart.length) {
+      const cap = capHeight(S);
+      let base = 246 + 8 - (apart.length - 1) * (cap + 6);
+      dots(margin, base - cap - 7, dotsW - 2 * margin, 1);
+      for (const line of apart) { text(line, base, S, margin + 4); base += cap + 6; }
     }
     if (pages > 1) place(shown, pages);
     const chosenRow = entries[index];
     spoken.textContent = [pageTitle(page), (chosenRow?.[0] || "") + (chosenRow?.[4] ? ", new" : ""), ...readings]
-      .filter(Boolean).join(" · ");
+      .concat(apart).filter(Boolean).join(" · ");
     panel.submit(frame());
   }
   const nativeFrame = ctx.createImageData(ink.width, ink.height);

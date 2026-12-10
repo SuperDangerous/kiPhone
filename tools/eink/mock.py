@@ -198,9 +198,15 @@ def status(s, unread=False, clock='8:30', gps=True):
         place(B.MAIL, 13)
 
 
-PICS = {'Ask': A.ASK, 'Mom': A.MOM, 'Dad': A.DAD, 'Messages': B.messages(), 'Tools': B.tools()}
-HEADS = {'Ask': A.ASK, 'Mom': A.MOM, 'Dad': A.DAD}
-GLYPHS = {'mic': A.MIC, 'speaker': B.SPEAKER, 'wait': A.WAIT, 'check': A.CHECK, 'letter': B.MAIL}
+# The firmware's own pixel art, so the mock and the handset can't drift apart.
+import importlib.util
+_spec = importlib.util.spec_from_file_location('art_generate', Path(__file__).resolve().parents[2] / 'firmware/art/generate.py')
+_art = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(_art)
+ART = {name: '\n'.join(r) for name, r in _art.pictures()}
+ART.update({name + 'OnInk': '\n'.join(_art.on_ink(r)) for name, r in _art.pictures() if name in ('Ask', 'Mom', 'Dad')})
+PICS = {k: ART[k] for k in ('Ask', 'Mom', 'Dad', 'Messages', 'Tools')}
+HEADS = {k: ART[k] for k in ('Ask', 'Mom', 'Dad')}
+GLYPHS = {'mic': ART['Mic'], 'speaker': ART['Speaker'], 'wait': ART['Wait'], 'check': ART['Check'], 'letter': ART['Mail']}
 RING = ['Ask', 'Mom', 'Dad', 'Messages', 'Tools']
 
 
@@ -251,7 +257,7 @@ ROW_H = 40
 CORNER = [3, 1, 1]
 
 
-def listscreen(title, items, chosen, readings=(), page=None):
+def listscreen(title, items, chosen, readings=(), page=None, apart=()):
     s = Screen()
     status(s, unread=any(i[1] for i in items))
     s.text(title, TITLE_BASE, 'L', M)
@@ -262,24 +268,28 @@ def listscreen(title, items, chosen, readings=(), page=None):
             s.rounded(M - 2, y, W - 2 * M + 4, ROW_H, CORNER)
         x = M + 4
         if head:
-            if on:
-                s.rounded(M, y + 2, 36, 36, [2, 1], ink=0)
-            s.sprite(HEADS[head], M + 2, y + 4)
+            # On the dark bar, the face drawn for the dark: paper skin, paper outline.
+            s.sprite(ART[head + 'OnInk'] if on else HEADS[head], M + 2, y + 4, 1, ink=0 if on else 1)
             x = M + 2 + 32 + 6
         cap = s.caps('M')
         s.text(label, y + (ROW_H + cap) // 2, 'M', x, ink=0 if on else 1)
         if fresh:
-            s.sprite(B.MAIL, W - M - 4 - 13, y + (ROW_H - 9) // 2, 1, ink=0 if on else 1)
+            s.sprite(ART['Mail'], W - M - 4 - 13, y + (ROW_H - 9) // 2, 1, ink=0 if on else 1)
         y += ROW_H
-    if readings:
+    # Readings answer the last row, directly under it; a section of its own
+    # (the memory card) sits apart at the foot of the page under a 1-dot rule.
+    cap = s.caps('S')
+    y += 6
+    for r in readings:
+        y += cap
+        s.text(r, y, 'S', M + 4)
         y += 6
-        s.fill(M, y, W - 2 * M, 1)
-        y += 6
-        cap = s.caps('S')
-        for r in readings:
-            y += cap
-            s.text(r, y, 'S', M)
-            y += 6
+    if apart:
+        base = DOTS_Y + DOT_D - (len(apart) - 1) * (cap + 6)
+        s.fill(M, base - cap - 7, W - 2 * M, 1)
+        for r in apart:
+            s.text(r, base, 'S', M + 4)
+            base += cap + 6
     if page:
         dotrow(s, page[1], lambda i: i == page[0])
     return s
@@ -287,7 +297,7 @@ def listscreen(title, items, chosen, readings=(), page=None):
 
 def asleep():
     s = Screen()
-    s.sprite(B.moon(), (W - 48) // 2, (H - 48) // 2, 3)
+    s.sprite(ART['Moon'], (W - 48) // 2, (H - 48) // 2, 3)
     return s
 
 
@@ -301,7 +311,8 @@ SCREENS = [
     ('list', listscreen('Messages', [('Mom', True, 'Mom'), ('Dad', False, 'Dad'), ('Ask', False, 'Ask'), ('Mom', False, 'Mom')], 0)),
     ('list-3', listscreen('Messages', [('Mom', True, 'Mom'), ('Dad', False, 'Dad'), ('Ask', False, 'Ask'), ('Mom', False, 'Mom')], 2)),
     ('list-paged', listscreen('Messages', [('Dad', False, 'Dad'), ('Ask', False, 'Ask'), ('Mom', False, 'Mom'), ('Dad', False, 'Dad')], 1, page=(1, 2))),
-    ('tools-list', listscreen('Tools', [('Where am I?', False, None)], 0, readings=('3D fix', 'Lat 48.85837', 'Lon 2.29448', 'SD 1910 MiB'))),
+    ('tools-list', listscreen('Tools', [('Where am I?', False, None)], 0, apart=('No memory card',))),
+    ('tools-fix', listscreen('Tools', [('Where am I?', False, None)], 0, readings=('3D fix', 'Lat 48.85837', 'Lon 2.29448'), apart=('Memory card 2.0 GB',))),
     ('asleep', asleep()),
 ]
 

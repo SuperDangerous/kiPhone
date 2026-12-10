@@ -76,7 +76,7 @@ def main():
         core.radio_list_paper.argtypes = [ctypes.c_char_p] * 4 + [ctypes.c_int] * 4
         for name, title, rows, icons, fresh, unread in (
             ("messages", b"Messages", b"Mom\nDad\nAsk\nMom", b"1021", b"1000", 1),
-            ("tools", b"Tools", b"Where am I?\n3D fix\nLat 48.85837\nLon 2.29448\nSD: 1910 MiB", b"-----", b"00000", 0),
+            ("tools", b"Tools", b"Where am I?\n3D fix\nLat 48.85837\nLon 2.29448\nMemory card 2.0 GB", b"----_", b"00000", 0),
         ):
             bits = ctypes.string_at(core.radio_list_paper(title, rows, icons, fresh, 0, unread, CLOCK, 2),
                                     core.radio_paper_bytes())

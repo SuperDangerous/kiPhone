@@ -515,21 +515,24 @@ void menuFrame(MenuFrame &frame) {
     const auto &info = device::screen;
     row(info.phase == pocket::GpsPhase::Searching ? "Stop looking" : "Where am I?", MenuIcon::Device);
     char value[26];
+    // What Where am I? found, under it, once it has been asked.
     if (info.phase == pocket::GpsPhase::Fixed) {
       row(info.fix.mode == 3 ? "3D fix" : "2D fix", MenuIcon::None);
       snprintf(value, sizeof(value), "Lat %.5f", info.fix.latitude);
       row(value, MenuIcon::None);
       snprintf(value, sizeof(value), "Lon %.5f", info.fix.longitude);
       row(value, MenuIcon::None);
-    } else {
-      const char *label = info.phase == pocket::GpsPhase::Searching ? "Finding satellites" :
-          info.phase == pocket::GpsPhase::TimedOut ? "Try outside" :
-          info.phase == pocket::GpsPhase::Unavailable ? "GPS unavailable" : "GPS off";
-      row(label, MenuIcon::None);
+    } else if (info.phase != pocket::GpsPhase::Idle) {
+      row(info.phase == pocket::GpsPhase::Searching ? "Finding satellites" :
+          info.phase == pocket::GpsPhase::TimedOut ? "Try outside" : "GPS unavailable", MenuIcon::None);
     }
+    // The memory card is a thing of its own, set apart at the foot of the page.
+    frame.apart = frame.count;
     const int mib = device::cardMiB.load();
-    if (mib > 0) snprintf(value, sizeof(value), "SD: %d MiB", mib);
-    row(mib > 0 ? value : mib < 0 ? "Checking SD" : "No SD card", MenuIcon::None);
+    // In GB with one decimal, short enough for one line: 1910 MiB is "2.0 GB".
+    const int tenths = int((mib * 1048576LL + 50000000) / 100000000);
+    if (mib > 0) snprintf(value, sizeof(value), "Memory card %d.%d GB", tenths / 10, tenths % 10);
+    row(mib > 0 ? value : mib < 0 ? "Checking memory card" : "No memory card", MenuIcon::None);
     frame.selected = 0;
 #endif
   } else if (menuFiles.empty()) {

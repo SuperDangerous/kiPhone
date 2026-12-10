@@ -21,6 +21,7 @@ struct MenuFrame {
   bool fresh[capacity]; // A message nobody has heard yet.
   uint8_t count, selected;
   uint8_t page, pages; // B31: which page of a longer list these rows are, of how many (0: one page).
+  uint8_t apart; // B31: the first row of a section set apart at the foot of the page (0: none).
 };
 struct Paper {
 #ifdef KIPHONE_B31
@@ -442,7 +443,7 @@ struct Paper {
   static constexpr int titleBase = 49, listTop = 58, rowH = 40, perPage = 4;
   void listB31(const MenuFrame &frame) {
 #ifdef KIPHONE_B31
-    static constexpr uint8_t barSteps[] = {3, 1, 1}, tileSteps[] = {2, 1};
+    static constexpr uint8_t barSteps[] = {3, 1, 1};
     text(frame.title, titleBase, TypeL, margin);
     unsigned rows = 0;
     while (rows < frame.count && rows < MenuFrame::capacity && (rows == 0 || frame.icons[rows] != MenuIcon::None)) ++rows;
@@ -454,11 +455,14 @@ struct Paper {
     for (unsigned i = first; i < rows && i < first + perPage; ++i) {
       const MenuIcon icon = frame.icons[i];
       const bool chosen = frame.selected == i;
+      // The chosen row is one dark bar. Its face is drawn for the dark: paper skin
+      // and a paper outline, so it still looks like itself. 4 dots of bar on every side.
       if (chosen) bar(margin - 2, y, dotsW - 2 * margin + 4, rowH, barSteps, 3);
       int x = margin + 4;
       if (icon == MenuIcon::Dad || icon == MenuIcon::Mom || icon == MenuIcon::Ask) {
-        if (chosen) bar(margin, y + 2, 36, 36, tileSteps, 2, false);
-        blit(icon == MenuIcon::Dad ? Art::Dad : icon == MenuIcon::Mom ? Art::Mom : Art::Ask, margin + 2, y + 4);
+        const int who = icon == MenuIcon::Dad ? 2 : icon == MenuIcon::Mom ? 1 : 0;
+        if (chosen) blit(static_cast<Art>(static_cast<int>(Art::AskOnInk) + who), margin + 2, y + 4, 1, false);
+        else blit(static_cast<Art>(who), margin + 2, y + 4);
         x = margin + 40;
       }
       int room = dotsW - margin - 4 - x;
@@ -469,16 +473,21 @@ struct Paper {
       text(frame.rows[i], y + (rowH + capHeight(TypeM)) / 2, TypeM, x, !chosen, room);
       y += rowH;
     }
-    if (rows < frame.count) { // Readings.
+    // Readings that answer the last row sit directly under it, in S.
+    const int cap = capHeight(TypeS);
+    const unsigned end = frame.apart && frame.apart < frame.count ? frame.apart : frame.count;
+    y += 6;
+    for (unsigned i = rows; i < end && i < MenuFrame::capacity; ++i) {
+      y += cap;
+      text(frame.rows[i], y, TypeS, margin + 4);
       y += 6;
-      dots(margin, y, dotsW - 2 * margin, 1);
-      y += 6;
-      const int cap = capHeight(TypeS);
-      for (unsigned i = rows; i < frame.count && i < MenuFrame::capacity; ++i) {
-        y += cap;
-        text(frame.rows[i], y, TypeS, margin);
-        y += 6;
-      }
+    }
+    // A section of its own at the foot of the page, under a 1-dot rule.
+    if (end < frame.count) {
+      int base = dotRowTop + dotSize - int(frame.count - end - 1) * (cap + 6);
+      dots(margin, base - cap - 7, dotsW - 2 * margin, 1);
+      for (unsigned i = end; i < frame.count && i < MenuFrame::capacity; ++i, base += cap + 6)
+        text(frame.rows[i], base, TypeS, margin + 4);
     }
     if (pages > 1) place(page, pages);
 #else
