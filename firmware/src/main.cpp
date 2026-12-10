@@ -424,14 +424,19 @@ void openPage(Page p) {
   });
 }
 size_t visibleFiles() {
+#ifdef KIPHONE_B31
+  // Four rows to a page; the dot row shows which page, so there is no More row.
+  return std::min<size_t>(4, menuFiles.size() - firstFile);
+#endif
   if (menuFiles.size() <= 5) return menuFiles.size();
   return std::min<size_t>(4, menuFiles.size() - firstFile);
 }
 #ifdef KIPHONE_B31
-// Lists have no Back row: Talk always goes home.
+// Lists have no Back row: Talk always goes home. On a list of messages the
+// choice counts across every page; Down from a page's last row opens the next.
 size_t entryCount() {
   if (page == Page::Device || menuFiles.empty()) return 1;
-  return visibleFiles() + (menuFiles.size() > 5 ? 1 : 0);
+  return menuFiles.size();
 }
 void chooseEntry() {
   if (page == Page::Device) {
@@ -439,14 +444,8 @@ void chooseEntry() {
     else device::screen.phase = pocket::GpsPhase::Unavailable;
     return;
   }
-  if (menuFiles.empty()) return;
-  if (choice == visibleFiles()) {
-    firstFile += visibleFiles();
-    if (firstFile == menuFiles.size()) firstFile = 0;
-    choice = 0;
-    return;
-  }
-  const String selected = menuFiles[firstFile + choice];
+  if (menuFiles.empty() || choice >= menuFiles.size()) return;
+  const String selected = menuFiles[choice];
   // Play it on its sender's card, so the face on the screen matches the voice.
   const int sender = selected.length() >= 5 ? selected[selected.length()-5] - '0' : -1;
   if (sender >= 0 && sender < 3) {
@@ -541,6 +540,12 @@ void menuFrame(MenuFrame &frame) {
     frame.selected = 1;
 #endif
   } else {
+#ifdef KIPHONE_B31
+    firstFile = choice / 4 * 4;
+    frame.selected = choice % 4;
+    frame.page = choice / 4;
+    frame.pages = (menuFiles.size() + 3) / 4;
+#endif
     for (size_t i=0; i<visibleFiles(); ++i) {
       const String &name = menuFiles[firstFile+i];
       const char t = name[name.length()-5];
@@ -555,7 +560,9 @@ void menuFrame(MenuFrame &frame) {
 #endif
       row(label, t=='0' ? MenuIcon::Dad : t=='1' ? MenuIcon::Mom : MenuIcon::Ask);
     }
+#ifndef KIPHONE_B31
     if (menuFiles.size()>5) row("More",MenuIcon::More);
+#endif
   }
 #ifndef KIPHONE_B31
   row("Back", MenuIcon::Back);

@@ -102,17 +102,19 @@ The status bar draws every mark 12 units tall with the same 2-unit stroke, inclu
 | Asleep | A crescent moon replaces the person; no time is shown |
 | Too short a press | "Hold Talk a bit longer" |
 | Storage or audio fault | "Memory full. Ask a grown-up" or "Ask a grown-up for help" |
-| Home ring | Ask, Mom, Dad, **Messages** and **Tools**, one card at a time, with five marks at the bottom (the current card is the long one). Up and Down step around the ring. |
+| Home ring | Ask, Mom, Dad, **Messages** and **Tools**, one card at a time, with a row of five dots at the bottom (the current card's dot is filled). Up and Down step around the ring. |
 | Messages | Every received message as a row of faces, newest first. A small envelope marks the unheard ones. Select plays it on its sender's card. |
 | Tools | **Where am I?** finds a GPS fix outdoors. "Try outside" if none is found. |
 
 ## Fonts and menu audio
 
-The committed font ROMs are generated from DejaVu Sans Bold. To regenerate them, install Pillow, then run each command with the directory containing `DejaVuSans-Bold.ttf`:
+The committed font ROMs are generated from DejaVu Sans Bold, kept in `fonts/DejaVuSans-Bold.ttf`. To regenerate them, install Pillow and run:
 
 ```sh
-python3 fonts/generate.py /path/to/ttf
-python3 fonts/generate.py /path/to/ttf --b31
+python3 fonts/generate.py
+python3 fonts/generate.py --b31
 ```
+
+B31 draws everything in dots of 3 x 3 pixels. Its pictures are pixel art in [art/pictures.txt](art/pictures.txt), one character per dot. After editing them, run `python3 art/generate.py` to rebuild `include/b31_art.h`, then `python3 ../simulator/export_display.py` to redraw the published frames.
 
 Ten short English WAVs say the name of each card and list row as the reader lands on it, for children who can't read yet. They use eSpeak NG's built-in US English formant voice. The original cues were generated with eSpeak NG 1.52.0 and FFmpeg 9.0.2. The messages, sent, tools, where-am-i and stop-looking cues were generated with eSpeak NG 1.51. A handset flashed with an older filesystem stays silent on those menu items until its filesystem is rewritten. With eSpeak NG and FFmpeg on PATH, run `python3 audio/generate.py` to regenerate the mono, 16 kHz, 16-bit PCM cues. Each cue has the 44-byte WAV header expected by the board player. [Font attribution](fonts/LICENSE-DejaVu.txt)

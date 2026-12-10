@@ -63,29 +63,72 @@ The person holding kiPhone is a child. The person reading the website is usually
 
 The child holding kiPhone may not read yet. Every screen follows one structure, and grown-ups teach the keys, so the screen carries no instructions.
 
-| Zone | Panel pixels | Holds |
+### The dot grid
+
+Everything on the panel is made of **dots**: squares of 3 × 3 panel pixels, a 160 × 266 dot screen. Pictures, glyphs, type, bars and discs all land on this grid, at a whole number of dots per art pixel. Nothing is anti-aliased, thresholded from a curve or scaled by a fraction, so nothing aliases or skews.
+
+- **Margin:** 10 dots on every side.
+- **Spacing scale:** 2, 4, 6, 10 and 16 dots. Every gap is one of these.
+- **Strokes:** pictures use 3-pixel strokes at 3 dots per pixel; glyphs use 2-pixel strokes; status marks and small type use 2-dot stems.
+
+| Zone | Dots | Holds |
 | --- | --- | --- |
-| Status bar | rows 42 to 66 | Time · message envelope, GPS, signal, battery |
-| Picture | rows 128 to 368 | Ask, Mom, Dad, Messages or Tools, 240 pixels square |
-| Name | baseline 446 | The card's name |
-| Slot | rows 520 to 632 | One state glyph, or "2 new messages" in words, or nothing |
-| Bottom row | centred on 738 | Where you are (five dashes) or how far along (four rings) |
+| Status bar | rows 10 to 19 | Time, then envelope, GPS, signal, battery |
+| Picture | rows 36 to 132 | Ask, Mom, Dad, Messages or Tools: 32 × 32 pixel art at 3 dots per pixel |
+| Name | baseline 166 | The card's name, in L |
+| Slot | centred on row 206 | One state glyph, the count line, a fault, or nothing |
+| Dot row | rows 246 to 254 | Where you are, or how far along |
 
-The home screen is a **ring of five cards**: Ask, Mom, Dad, Messages and Tools. Up and Down step around it, one card per press, so there is no menu to open and no list a child has to read. Five short rounded dashes on the bottom row show the position; the current card's dash is longer and heavier. While talking, playing or sending, four rings take their place, so the bottom row always answers one question: where am I, or how long is left.
+### Pictures and glyphs
 
-- **Drawn for the panel's own pixels.** Every picture and glyph is drawn once on a 100 × 100 design grid in [firmware/art/generate.py](firmware/art/generate.py), then rasterised at the exact size it is shown, with 8× supersampling cut to one bit. Nothing is a small bitmap scaled up, so curves stay smooth and strokes stay even (5 to 7 pixels at every size). Run `python3 firmware/art/generate.py` after changing a drawing; it writes `firmware/include/b31_art.h`.
-- **One typeface.** Text uses Instrument Sans, the site's typeface, baked to one bit at four sizes by `python3 firmware/fonts/generate.py --b31`: 60 px bold for card names, 44 px for list rows and counts, 34 px for list titles and readings, 31 px for the status bar's time and GPS.
-- **Margins.** A 30-pixel margin on every side. Text, pictures and marks never come closer to the edge.
-- **New messages in words.** A card with something unheard says so under the name: a count in a solid disc, then "new message", "new messages" or, on Ask, "new answer". A grown-up can read it out, and the number means something even before a child reads. The status bar's envelope says that something waits somewhere.
-- Ask, Messages and Tools share the faces' stroke. Mom has a bob and a bun; Dad has glasses. Messages is two envelopes; Tools is three sliders, because it is for grown-ups.
+- The pictures are pixel art in [firmware/art/pictures.txt](firmware/art/pictures.txt), one character per dot. `python3 firmware/art/generate.py` bakes them into `firmware/include/b31_art.h`. Mom has a bob and a bun; Dad has glasses; Ask is a speech bubble. Messages is two envelopes; Tools is three sliders, because it is for grown-ups.
+- Lists show the same 32 × 32 drawings at one dot per pixel, so a face means the same thing everywhere.
+- **State glyphs**, 16 × 16 at 3 dots per pixel: microphone (talking), speaker (playing), hourglass (waiting), check (delivered), letter (arriving). They are mirror-symmetric where the object is, with straight or 45-degree edges. One at a time, in the slot.
+- The letter in the slot and the envelope in the status bar are the same drawing.
+
+### Type
+
+One typeface, DejaVu Sans Bold, rendered by FreeType's own one-bit hinting at dot size and drawn 3 × 3, in three sizes. `python3 firmware/fonts/generate.py --b31` bakes them.
+
+| Size | Dots | Used for |
+| --- | --- | --- |
+| L | 24 px em, 18-dot capitals | Card names and list titles |
+| M | 17 px em, 13-dot capitals | List rows and the count line |
+| S | 12 px em, 9-dot capitals | Status bar, readings and faults for grown-ups |
+
+Every letter is followed by the same gap of empty dots (1 in S, 2 in M and L), so spacing stays even at small sizes. A title is always at least as large as the rows under it.
+
+### The dot row
+
+One indicator for everything that has a position: a row of 8-dot pixel discs, 14 dots apart, on the bottom row of every screen. **Filled means here or done; hollow means not here or not yet.**
+
+- On a card: five dots, one per card in the ring of Ask, Mom, Dad, Messages and Tools. The current card's dot is filled. Up and Down step around the ring, one card per press.
+- While talking, playing, sending or receiving: four dots fill one at a time. Every change is a slow refresh, so progress moves in four coarse steps, never a smooth bar, spinner or animation.
+- On a list longer than one page: one dot per page.
+
+### Count line
+
+A card with something unheard says so in the slot: the number in a filled disc, then "message", "messages" or, on Ask, "answer", in M. The disc is the M capital height plus 8 dots, with the same odd or even width as the digits, so the digits' own ink sits exactly in the middle. The status bar's envelope says that something waits somewhere.
+
+### Lists
+
+Messages and Tools open as lists: the title in L at the left margin, then rows 40 dots tall, four to a page. Each row has a 32-dot picture with 4 dots of space around it, then the name in M, centred on the row.
+
+- The chosen row is a solid bar with pixel-rounded corners. Its picture sits on a paper tile with a 2-dot ink margin, so a face is never shown in negative.
+- A row nobody has heard carries the status bar's envelope at its right end.
+- Readings on Tools sit in S under a 1-dot rule and cannot be chosen.
+- There is no Back row: Talk always goes home.
+
+### Status bar
+
+The time on the left; envelope, GPS, signal and battery on the right. Every mark is 9 dots tall, the S capital height, on one baseline, with 2-dot strokes and 4-dot gaps.
+
+### Everything else
+
 - Select plays a person's newest message, or opens Messages or Tools. Talk talks on a person's card, does nothing on Messages or Tools, and always goes home from a list.
-- **Lists** keep a small title for grown-ups, then rows 92 pixels tall: a 64-pixel head drawn for that size, then the name. The chosen row is a solid bar with fully rounded ends; its face sits on a paper disc, so a face is never shown in negative. "new" at the end of a row marks a message nobody has heard. Readings on Tools sit under a thin rule and cannot be chosen. There is no Back row.
 - Each card and row speaks its name as you land on it (the cues in `firmware/data/cues`), for children who can't read yet.
-- **Status bar.** Every mark is 24 pixels tall, the cap height of the time, on one baseline, with 5-pixel strokes. Marks sit 18 pixels apart.
-- **Progress suits e-ink.** Every change is a slow refresh, so progress moves in four coarse steps (rings that fill), each a partial refresh, never a smooth bar, spinner or animation. Recording counts its 30 seconds; playback and sending count their bytes.
-- **State glyphs:** microphone (talking), speaker (playing), hourglass (waiting), check (delivered), letter (arriving). One at a time.
-- No arrows or key hints. The only words are names, the new-message count and faults meant for grown-ups ("Memory full. Ask a grown-up"), set in the slot.
-- Firmware ([paper.h](firmware/include/paper.h)) is the source. The simulator and bench draw activity screens in [paper.js](site/simulator/paper.js) on the same grid with the same art and type (`eink-art.bin`, `paper-font.bin`, exported by `simulator/export_display.py`).
+- No arrows or key hints. The only words are names, the count and faults meant for grown-ups ("Memory full. Ask a grown-up"), set in the slot in S.
+- Firmware ([paper.h](firmware/include/paper.h)) is the source. The simulator and bench draw activity screens in [paper.js](site/simulator/paper.js) on the same grid with the same art and type (`eink-art.bin`, `paper-font.bin`, exported by `simulator/export_display.py`). [tools/eink/mock.py](tools/eink/mock.py) draws every state on one sheet for design review.
 
 ## Imagery
 
@@ -93,7 +136,7 @@ The home screen is a **ring of five cards**: Ask, Mom, Dad, Messages and Tools. 
 - Other product renders and CAD views sit on `--paper-2` or a pale grey-green plate.
 - Bought parts in [site/assets/parts](site/assets/parts/) are real photos, cut out onto a clear background at 640 × 480 with no plate behind them. Only use a photo whose licence allows reuse, and record its source and licence in [CREDITS.md](site/assets/parts/CREDITS.md). If there is no such photo of the exact part, a photo of the same kind of part is fine, as long as CREDITS.md says so.
 - Printed parts, and bought parts still waiting for a photo, are rendered from [the assembly](site/assets/handset.glb) with one camera angle and lighting. To rebuild them after a CAD change, run `npm ci` and `npm run parts` in [tools/viewer](tools/viewer/). Files listed in CREDITS.md are skipped.
-- E-paper frames from [site/simulator/frames](site/simulator/frames/) are drawn at the panel's own resolution, so they scale smoothly; never set `image-rendering: pixelated` on them, which drops pixels when a frame is shown smaller.
+- E-paper frames from [site/simulator/frames](site/simulator/frames/) are 480 × 800, the panel's own pixels. Show them at that size or a whole multiple with `image-rendering: pixelated`. Where the page sets a size that is not a whole multiple, let the browser scale them smoothly: pixelated scaling at a fraction drops or doubles dots unevenly.
 
 ## Motion
 

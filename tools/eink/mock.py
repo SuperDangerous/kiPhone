@@ -9,10 +9,14 @@ W, H = 160, 266
 M = 10  # margin
 from pathlib import Path
 DJ = str(Path(__file__).resolve().parents[2] / 'firmware/fonts/DejaVuSans-Bold.ttf')
-SIZES = {'L': 24, 'M': 16, 'S': 12}
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'firmware/fonts'))
+from generate import b31_glyphs, B31
+GAPS = {k: g for k, _, g in B31}
 if len(sys.argv) > 2:
     SIZES = dict(zip('LMS', map(int, sys.argv[2].split(','))))
-FONTS = {k: ImageFont.truetype(DJ, v) for k, v in SIZES.items()}
+else:
+    SIZES = {k: s for k, s, _ in B31}
+GLYPHS_ = {k: b31_glyphs(SIZES[k], GAPS[k]) for k in 'SML'}
 
 
 def rows(s):
@@ -38,45 +42,37 @@ class Screen:
                 if ch == '#':
                     self.fill(x + c * k, y + r * k, k, k, ink)
 
-    # Type -------------------------------------------------------------
-    def glyphs(self, text, style):
-        f = FONTS[style]
-        m = f.getmask(text, mode='1')
-        bbox = f.getbbox(text, anchor='ls')
-        return m, bbox
-
+    # Type: the firmware's own glyph tables -----------------------------
     def measure(self, text, style):
-        return round(FONTS[style].getlength(text))
+        g = GLYPHS_[style][0]
+        return sum(g.get(c, g['?'])[1] for c in text) - GAPS[style]
 
     def caps(self, style):
-        b = FONTS[style].getbbox('H', anchor='ls')
-        return -b[1]
+        g, top, h = GLYPHS_[style]
+        cols = g['H'][0]
+        rows = [r for r in range(h) if any(c >> r & 1 for c in cols)]
+        return -(top + rows[0])
 
     def text(self, text, base, style, x=None, ink=1):
-        f = FONTS[style]
+        g, top, h = GLYPHS_[style]
         w = self.measure(text, style)
         if x is None:
-            ib = f.getbbox(text, anchor='ls')
-            x = (W - (ib[2] - ib[0])) // 2 - ib[0]
-        m = f.getmask(text, mode='1', anchor='ls')
-        bb = f.getbbox(text, anchor='ls')
-        mw, mh = m.size
-        for yy in range(mh):
-            for xx in range(mw):
-                if m.getpixel((xx, yy)):
-                    self.dot(x + bb[0] + xx, base + bb[1] + yy, ink)
+            x = (W - w) // 2
+        cx = x
+        for ch in text:
+            cols, adv = g.get(ch, g['?'])
+            for i, col in enumerate(cols):
+                for r in range(h):
+                    if col >> r & 1:
+                        self.dot(cx + i, base + top + r, ink)
+            cx += adv
         return w
 
     def ink_box(self, text, style):
-        f = FONTS[style]
-        m = f.getmask(text, mode='1', anchor='ls')
-        bb = f.getbbox(text, anchor='ls')
-        xs, ys = [], []
-        for yy in range(m.size[1]):
-            for xx in range(m.size[0]):
-                if m.getpixel((xx, yy)):
-                    xs.append(xx + bb[0]); ys.append(yy + bb[1])
-        return min(xs), min(ys), max(xs) + 1, max(ys) + 1
+        g, top, h = GLYPHS_[style]
+        cols = [c for ch in text for c in g[ch][0]]
+        rows = [r for r in range(h) if any(c >> r & 1 for c in cols)]
+        return 0, top + rows[0], self.measure(text, style), top + rows[-1] + 1
 
     # Shapes -----------------------------------------------------------
     def rounded(self, x, y, w, h, steps, ink=1):
@@ -107,8 +103,8 @@ class Screen:
 # Grid ------------------------------------------------------------------
 STATUS_BASE = M + 9
 PIC_Y = 36
-NAME_BASE = 162
-SLOT_MID = 204
+NAME_BASE = 166
+SLOT_MID = 206
 DOTS_Y = 246
 DOT_D = 8
 DOT_PITCH = 14
@@ -191,7 +187,7 @@ def status(s, unread=False, clock='8:30', gps=True):
         top = base - len(rows(spr))
         s.sprite(spr, x, top)
         x -= 4
-    place(B.BATTERY, 17)
+    place(B.BATTERY, 19)
     place(B.SIGNAL, 11)
     if gps:
         w = s.measure('GPS', 'S')
