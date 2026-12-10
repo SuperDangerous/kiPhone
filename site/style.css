@@ -357,6 +357,12 @@ html:not(.js) .beat-shot{display:block;width:180px;height:auto;margin-top:20px;b
 .chapter .cutout.wide{max-width:68ch;margin-inline:0}
 .chapter .photo{max-width:min(68ch,560px);margin:28px 0}.chapter .photo img{display:block;width:100%;height:auto;border-radius:var(--radius)}.chapter .photo figcaption{margin-top:10px}
 /* Wiring diagram: drawn in the page's own type and colours. */
+.chapter h3.sub{font-size:var(--step-1);letter-spacing:-.02em;line-height:1.15;margin:44px 0 12px;max-width:28ch}
+.legend{list-style:none;padding:0;margin:22px 0 8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:0 48px;max-width:920px}
+.legend li{display:grid;grid-template-columns:104px 1fr;gap:16px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
+.legend .sym{width:104px;height:auto}.legend strong{display:block;color:var(--ink);font-weight:600}.legend p{font-size:.9375rem;line-height:1.45;margin-top:2px}
+.kit{margin:14px 0 0;padding-left:1.1em;max-width:68ch;color:var(--ink-2)}.kit li{margin-top:8px}.kit strong{color:var(--ink);font-weight:600}
+.wire-order .table-wrap{margin:14px 0 6px}
 .diagram{margin:36px 0;max-width:none;position:relative;overflow-x:auto;scrollbar-width:thin}
 .swipe{display:none}
 @media (max-width:700px){.diagram .wiring{min-width:860px}.swipe{display:inline}}.diagram figcaption{margin-top:10px}
