@@ -26,7 +26,9 @@ function redraw() {
   updateInboxHaptics(state, state.mode === "Ready" && !capture && !playback && !held.has("talk"));
   const who = state.replyTo || state.target;
   const unread = state.notes.filter(n => n.dir === "in" && !n.heard);
-  const variant = state.replyTo ? "reply" : unread.some(n => n.who === who) ? "unheard" : unread.length ? "envelope" : "home";
+  // The card says in words how many wait from this person: one, or more than one.
+  const waiting = unread.filter(n => n.who === who).length;
+  const variant = state.replyTo ? "reply" : waiting > 1 ? "unheard-2" : waiting ? "unheard" : unread.length ? "envelope" : "home";
   state.paper = frames.get(who.toLowerCase() + "-" + variant);
   radio3d.screen();
 }
@@ -77,7 +79,7 @@ function play(note) {
   if (!note) { tell(state.target === "Ask" ? "Nothing to play yet. Hold Talk to ask a question." : "Nothing to play yet. Hold Talk to send a note first."); return; }
   stopPlayback();
   const op = {note}; playback = op;
-  if (note.dir === "in") note.heard = true; // The envelope goes as soon as it plays.
+  if (note.dir === "in") note.heard = true; // "New message" goes as soon as it plays.
   const done = () => { if (op === playback) stopPlayback(true); };
   state.mode = "Playing";
   const length = note.audioURL ? 0 : Math.max(2200, note.body.length * 52);
@@ -269,7 +271,7 @@ window.addEventListener("pagehide",() => { suspend(); transfer=null; });
 question.onchange = () => tell("Sample · “" + questions[question.value][0] + "”");
 (async () => {
   const tags = ["ask", "mom", "dad"].flatMap(who =>
-    (who === "ask" ? ["home","unheard","envelope"] : ["home","unheard","envelope","reply"]).map(v => who + "-" + v));
+    (who === "ask" ? ["home","unheard","unheard-2","envelope"] : ["home","unheard","unheard-2","envelope","reply"]).map(v => who + "-" + v));
   try {
     await Promise.all(tags.map(loadFrame));
     state = {target:"Ask", replyTo:"", mode:"Ready", notes:[]};

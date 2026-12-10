@@ -171,7 +171,7 @@ function handsetActivity() {
       total: a.total,
     };
   }
-  if (arriving) return { ...addressed("New message", "from", who), picture: "Mail" };
+  if (arriving) return { ...addressed("New message", "from", who), picture: "Letter" };
   if (who === "Ask" && ["Thinking", "Making reply"].includes(a.stage))
     return { title: "Thinking", caption: "about your question", portrait: "Ask", picture: "Wait" };
   return { ...addressed("Sending", "to", who), picture: "Wait" };

@@ -183,12 +183,10 @@ const radio3d = (() => {
   const frame = () => ctx.getImageData(0, 0, target.width, target.height);
   const spoken = document.querySelector("#spokenScreen");
   const { dark, light } = panel;
-  const unit = 3;
-  ctx.scale(unit, unit);
-  const width = ink.width / unit,
-    height = Math.floor(ink.height / unit),
-    inset = 10,
-    contentWidth = width - 2 * inset;
+  // Everything here is drawn at panel pixels, as paper.h does on B31.
+  const width = ink.width,
+    height = ink.height,
+    edge = 30;
   let fonts,
     page = "",
     index = 0,
@@ -197,65 +195,66 @@ const radio3d = (() => {
     signature = "",
     lastFrame = "";
   let listPage = 0;
-  let symbols;
-  const iconNames = [
-    "Dad",
-    "Mom",
-    "Ask",
-    "Back",
-    "Inbox",
-    "Outbox",
-    "Listen",
-    "More",
-    "Retry",
-    "Discard",
-    "Device",
-    "Mail",
-    "Mic",
-    "Speaker",
-    "Wait",
-    "Check",
-    "Moon",
-  ];
-  fetch("menu-icons.bin")
+  // The pictures and glyphs from firmware/art/generate.py, in b31_art.h order.
+  const artNames = ["Ask", "Mom", "Dad", "Messages", "Tools", "AskHead", "MomHead", "DadHead",
+    "Mic", "Speaker", "Wait", "Check", "Moon", "Mail", "Letter"];
+  let art;
+  fetch("eink-art.bin")
     .then(async (response) => {
       if (!response.ok) return;
-      const data = await response.arrayBuffer();
-      if (data.byteLength === iconNames.length * 32) {
-        symbols = new DataView(data);
-        draw();
-      }
+      const data = new DataView(await response.arrayBuffer());
+      const count = data.getUint8(0), sprites = {};
+      for (let i = 0; i < count && i < artNames.length; i++)
+        sprites[artNames[i]] = {
+          w: data.getUint16(1 + 8 * i, true),
+          h: data.getUint16(3 + 8 * i, true),
+          at: 1 + 8 * count + data.getUint32(5 + 8 * i, true),
+        };
+      art = { data, sprites };
+      lastFrame = "";
+      draw();
     })
     .catch(() => {});
-  let faces;
-  fetch("family-faces.bin")
-    .then(async (response) => {
-      if (!response.ok) return;
-      const data = await response.arrayBuffer();
-      if (data.byteLength === 5 * 32 * 4) {
-        faces = new DataView(data);
-        lastFrame = "";
-        draw();
-      }
-    })
-    .catch(() => {});
-  // The home screen's large pictures: Dad and Mom from the firmware's 32x32
-  // faces at three dots per pixel, Ask from its icon at six.
-  // The B31 grid from paper.h: subject rows 54-150, name at 160, and one
-  // 16 x 12 state glyph at three dots in rows 200-236.
-  const faceTop = 54, nameY = 160, slotY = 200, stepsY = 248;
+  // The B31 grid from paper.h, in panel pixels.
+  const pictureY = 128, nameBase = 446, slotTop = 520, slotMid = 576, rowMid = 738;
   let stepTimer;
-  function drawPortrait(name) {
-    const face = ["Dad", "Mom", "Ask"].indexOf(name);
-    ctx.fillStyle = dark;
-    if (face < 0 || !faces) return false;
-    for (let y = 0; y < 32; y++) {
-      const bits = faces.getUint32((face * 32 + y) * 4, true);
-      for (let x = 0; x < 32; x++)
-        if (bits & (0x80000000 >>> x)) ctx.fillRect((width - 96) / 2 + 3 * x, faceTop + 3 * y, 3, 3);
+  const artWidth = (name) => art?.sprites[name]?.w || 0;
+  function blit(name, x, y, inkOn = true) {
+    const sprite = art?.sprites[name];
+    if (!sprite) return false;
+    const stride = (sprite.w + 7) >> 3;
+    ctx.fillStyle = inkOn ? dark : light;
+    for (let r = 0; r < sprite.h; r++) {
+      let run = -1;
+      for (let c = 0; c <= sprite.w; c++) {
+        const on = c < sprite.w && art.data.getUint8(sprite.at + r * stride + (c >> 3)) & (128 >> (c & 7));
+        if (on && run < 0) run = c;
+        else if (!on && run >= 0) { ctx.fillRect(x + run, y + r, c - run, 1); run = -1; }
+      }
     }
     return true;
   }
+  function fill(x, y, w, h, inkOn = true) {
+    ctx.fillStyle = inkOn ? dark : light;
+    ctx.fillRect(x, y, w, h);
+  }
+  // Rounded boxes cut row by row exactly as paper.h round() does.
+  function round(x, y, w, h, r, inkOn = true) {
+    if (r * 2 > h) r = Math.floor(h / 2);
+    ctx.fillStyle = inkOn ? dark : light;
+    for (let row = 0; row < h; row++) {
+      let cut = 0;
+      const dy = row < r ? r - row : row >= h - r ? row - (h - r) + 1 : 0;
+      if (dy) {
+        const fy = dy - 0.5, span = r * r - fy * fy;
+        let k = 0;
+        while ((k + 1) * (k + 1) <= span) k++;
+        cut = r - k;
+      }
+      ctx.fillRect(x + cut, y + row, w - 2 * cut, 1);
+    }
+  }
+  const disc = (cx, cy, r, inkOn = true) => round(cx - r, cy - r, 2 * r, 2 * r, r, inkOn);
   fetch("paper-font.bin")
     .then(async (r) => {
       if (!r.ok) throw Error("The kiPhone font is unavailable");
@@ -294,8 +293,8 @@ const radio3d = (() => {
   function measure(value, style) {
     const text = printable(value);
     return fonts
-      ? [...text].reduce((n, c) => n + glyph(c, style).width, 0) / unit
-      : text.length * 6;
+      ? [...text].reduce((n, c) => n + glyph(c, style).width, 0)
+      : text.length * 18;
   }
   function paintGlyphs(value, style, pixel) {
     let x = 0;
@@ -312,25 +311,26 @@ const radio3d = (() => {
       x += g.width;
     }
   }
-  function write(value, x, y, style = 0, inverse = false, rowHeight = 0) {
-    x = Math.round(x * unit);
-    y = Math.round(y * unit);
-    const scale = fonts ? 1 : unit;
-    if (rowHeight) {
-      let top = Infinity,
-        bottom = -1;
-      paintGlyphs(value, style, (_, dy) => {
-        top = Math.min(top, dy);
-        bottom = Math.max(bottom, dy);
-      });
-      if (bottom >= top)
-        y += Math.floor((rowHeight * unit - (bottom - top + 1) * scale) / 2) - top * scale;
-    }
-    ctx.fillStyle = inverse ? light : dark;
-    ctx.save();
-    ctx.resetTransform();
-    paintGlyphs(value, style, (dx, dy) => ctx.fillRect(x + dx * scale, y + dy * scale, scale, scale));
-    ctx.restore();
+  // Where a style's capitals sit in its glyph box, as paper.h caps().
+  const capsCache = {};
+  function caps(style) {
+    if (capsCache[style]) return capsCache[style];
+    let top = 255, base = 0;
+    paintGlyphs("H", style, (_, y) => { top = Math.min(top, y); base = Math.max(base, y + 1); });
+    return (capsCache[style] = { top, base });
+  }
+  const middle = (style, mid) => mid + Math.floor((caps(style).base - caps(style).top) / 2);
+  // Text on a baseline, centred without x; it steps down a style, then ends in "...".
+  function text(value, baseline, style, x = -1, inkOn = true, room = 0) {
+    if (!fonts) return 0;
+    if (!room) room = x < 0 ? width - 2 * edge : width - edge - x;
+    while ((style === 2 || style === 1) && measure(value, style) > room) style = style === 2 ? 1 : 0;
+    value = fit(value, room, style);
+    const w = measure(value, style), left = x < 0 ? Math.floor((width - w) / 2) : x;
+    const top = baseline - caps(style).base;
+    ctx.fillStyle = inkOn ? dark : light;
+    paintGlyphs(value, style, (dx, dy) => ctx.fillRect(left + dx, top + dy, 1, 1));
+    return w;
   }
   function fit(value, max, style) {
     value = printable(value);
@@ -386,28 +386,34 @@ const radio3d = (() => {
   const ring = ["Ask", "Mom", "Dad", "Messages", "Tools"];
   const people = ["Ask", "Mom", "Dad"];
   let away = null; // "Messages" or "Tools" while one of those cards shows.
-  // Thin dashes, the current card a longer, heavier bar (paper.h marks()).
-  const marksY = 251, markW = 8, markLong = 20, markGap = 5;
+  // Short rounded dashes, the current card a longer one (paper.h marks()).
   function marks(at) {
-    ctx.fillStyle = dark;
-    let x = (width - (markLong + (ring.length - 1) * (markW + markGap))) / 2;
+    const shortW = 16, longW = 44, gap = 12;
+    let x = (width - (longW + (ring.length - 1) * (shortW + gap))) / 2;
     for (let i = 0; i < ring.length; i++) {
-      if (i === at) ctx.fillRect(x, marksY - 1, markLong, 4);
-      else ctx.fillRect(x, marksY, markW, 2);
-      x += (i === at ? markLong : markW) + markGap;
+      if (i === at) round(x, rowMid - 4, longW, 8, 4);
+      else round(x, rowMid - 3, shortW, 6, 3);
+      x += (i === at ? longW : shortW) + gap;
     }
   }
-  function drawPicture(name, x, y, scale, ink = true) {
-    const picture = ["Dad", "Mom", "Ask", "Messages", "Tools"].indexOf(name);
-    if (picture < 0 || !faces) return false;
-    ctx.fillStyle = ink ? dark : light;
-    for (let r = 0; r < 32; r++) {
-      const bits = faces.getUint32((picture * 32 + r) * 4, true);
-      for (let c = 0; c < 32; c++)
-        if (bits & (0x80000000 >>> c)) ctx.fillRect(x + scale * c, y + scale * r, scale, scale);
+  // Four rings that fill one at a time (paper.h steps()).
+  function rings(done) {
+    const d = 26, pitch = 42, x0 = (width - (3 * pitch + d)) / 2;
+    for (let i = 0; i < 4; i++) {
+      round(x0 + pitch * i, rowMid - d / 2, d, d, d / 2);
+      if (i >= done) round(x0 + pitch * i + 5, rowMid - d / 2 + 5, d - 10, d - 10, d / 2 - 5, false);
     }
-    return true;
   }
+  // "1 new message": the count in a solid disc, then the words (paper.h waiting()).
+  function waiting(count, one, many) {
+    const number = String(Math.min(count, 99)), words = count === 1 ? one : many;
+    const d = 56, gap = 14, w = d + gap + measure(words, 1);
+    const x = Math.floor((width - w) / 2), base = middle(1, slotMid);
+    disc(x + d / 2, slotMid, d / 2);
+    text(number, base, 1, x + Math.floor((d - measure(number, 1)) / 2) + 1, false);
+    text(words, base, 1, x + d + gap);
+  }
+  const picture = (name) => blit(name, (width - artWidth(name)) / 2, pictureY);
   function go(name, focus = 0) {
     if (page === "Device") resetGps();
     page = name;
@@ -461,7 +467,7 @@ const radio3d = (() => {
     if (page === "Inbox") {
       const incoming = state.notes.filter((n) => n.dir === "in" && n.state === "delivered");
       if (!incoming.length) return [["No messages yet", () => {}, "None"]];
-      // The face says who; a small envelope marks what nobody has heard yet.
+      // The face says who; "new" marks what nobody has heard yet.
       return incoming.map((n) => [
         n.who,
         async () => {
@@ -525,8 +531,7 @@ const radio3d = (() => {
       const key = JSON.stringify([
         op.title,
         op.caption,
-        Boolean(symbols),
-        Boolean(faces),
+        Boolean(art),
         segment,
         steps,
         state.paper.slice(0, 7200),
@@ -538,27 +543,13 @@ const radio3d = (() => {
       // The same structure as every firmware screen: who, their name, and one
       // state glyph, with four steps on the bottom row. No words to read.
       if (op.portrait) {
-        drawPortrait(op.portrait);
-        const style = measure(op.portrait, 2) <= contentWidth ? 2 : 1;
-        write(op.portrait, (width - measure(op.portrait, style)) / 2, nameY, style);
+        picture(op.portrait);
+        text(op.portrait, nameBase, 2);
       }
-      ctx.fillStyle = dark;
-      const picture = op.transfer ? (op.title === "Arriving" ? "Mail" : "Wait") : op.picture;
-      if (picture) drawIcon(picture, (width - 48) / 2, slotY, false, 3);
-      if (steps !== null) {
-        // Four 8 x 8 discs under the glyph; unfilled ones keep a 2-unit wall.
-        for (let i = 0; i < 4; i++) {
-          const x = (width - 50) / 2 + 14 * i;
-          ctx.fillStyle = dark;
-          ctx.fillRect(x + 2, stepsY, 4, 8);
-          ctx.fillRect(x, stepsY + 2, 8, 4);
-          ctx.fillRect(x + 1, stepsY + 1, 6, 6);
-          if (i >= steps) {
-            ctx.fillStyle = light;
-            ctx.fillRect(x + 2, stepsY + 2, 4, 4);
-          }
-        }
-      } else if (people.includes(op.portrait)) marks(ring.indexOf(op.portrait));
+      const glyph = op.transfer ? (op.title === "Arriving" ? "Letter" : "Wait") : op.picture;
+      if (glyph) blit(glyph, (width - artWidth(glyph)) / 2, slotTop);
+      if (steps !== null) rings(steps);
+      else if (people.includes(op.portrait)) marks(ring.indexOf(op.portrait));
       spoken.textContent = [op.title, op.caption, steps === null ? "" : "· step " + Math.max(steps, 1) + " of 4"]
         .filter(Boolean)
         .join(" ");
@@ -566,15 +557,16 @@ const radio3d = (() => {
       return;
     }
     if (!page && away && on) {
-      const unread = state.notes.some((n) => n.dir === "in" && n.state === "delivered" && !n.heard);
-      const key = JSON.stringify(["card", away, unread, Boolean(faces), Boolean(symbols), state.paper.slice(0, 7200)]);
+      const unread = state.notes.filter((n) => n.dir === "in" && n.state === "delivered" && !n.heard).length;
+      const key = JSON.stringify(["card", away, unread, Boolean(art), Boolean(fonts), state.paper.slice(0, 7200)]);
       if (key === lastFrame) return;
       lastFrame = key;
       background();
-      drawPicture(away, (width - 96) / 2, faceTop, 3);
-      write(away, (width - measure(away, 2)) / 2, nameY, 2);
+      picture(away);
+      text(away, nameBase, 2);
+      if (away === "Messages" && unread) waiting(unread, "new message", "new messages");
       marks(ring.indexOf(away));
-      spoken.textContent = away + (away === "Messages" && unread ? " · new message" : "");
+      spoken.textContent = away + (away === "Messages" && unread ? " · " + unread + (unread === 1 ? " new message" : " new messages") : "");
       panel.submit(frame());
       return;
     }
@@ -626,8 +618,7 @@ const radio3d = (() => {
       index,
       gpsPhase,
       listPage,
-      Boolean(symbols),
-      Boolean(faces),
+      Boolean(art),
       entries.map((e) => [e[0], e[4]]),
       Boolean(fonts),
       state.paper.slice(0, 7200), // First 90 native pixel rows contain the status strip.
@@ -635,49 +626,41 @@ const radio3d = (() => {
     if (signature === sig) return;
     signature = sig;
     background();
-    write(fit(pageTitle(page), contentWidth, 0), inset, 42, 0);
-    const listTop = 66, listStep = 37, rowH = 32;
-    const rows = entries.map((e) => [e[0], e[2] ?? e[0], e[4]]).concat(readings.map((r) => [r, "None", false, true]));
-    rows.forEach(([label, symbol, fresh, reading], i) => {
-      const y = listTop + listStep * i;
-      const chosen = !reading && i === index;
-      if (chosen) {
-        ctx.fillStyle = dark;
-        ctx.fillRect(inset, y, contentWidth, rowH);
-        ctx.fillStyle = light;
-        for (const [cx, cy] of [[inset, y], [inset + contentWidth - 1, y], [inset, y + rowH - 1], [inset + contentWidth - 1, y + rowH - 1]])
-          ctx.fillRect(cx, cy, 1, 1);
-      }
-      let text = inset + 6;
+    // The list layout of paper.h listB31: rows of a face and a name, the
+    // chosen one a solid rounded bar with its face on a paper disc; readings
+    // sit under a rule and cannot be chosen.
+    text(pageTitle(page), 136, 0, edge);
+    const rowH = 92, rowPitch = 104;
+    let y = 166, ruled = false;
+    const rows = entries.map((e) => [e[0], e[2] ?? e[0], e[4]]);
+    rows.forEach(([label, symbol, fresh], i) => {
+      const chosen = i === index;
+      if (chosen) round(edge - 8, y, width - 2 * edge + 16, rowH, rowH / 2);
+      let x = edge + 22;
       if (people.includes(symbol)) {
-        if (chosen) {
-          ctx.fillStyle = light;
-          ctx.fillRect(inset + 3, y + 2, 34, 28);
-          ctx.fillRect(inset + 4, y + 1, 32, 30);
-        }
-        drawPicture(symbol, inset + 4, y, 1);
-        text = inset + 44;
-      } else if (symbol !== "None" && drawIcon(symbol, inset + 12, y + 8, chosen)) text = inset + 44;
-      const room = width - inset - text - (fresh ? 28 : 3);
-      const style = measure(label, 1) <= room ? 1 : 0;
-      write(fit(label, room, style), text, y, style, chosen, rowH);
-      if (fresh) drawIcon("Mail", width - inset - 22, y + 10, chosen);
+        if (chosen) disc(edge + 38, y + rowH / 2, 38, false);
+        const head = symbol + "Head";
+        blit(head, edge + 38 - artWidth(head) / 2, y + (rowH - (art?.sprites[head]?.h || 0)) / 2);
+        x = edge + 98;
+      }
+      let room = width - edge - 22 - x;
+      if (fresh) {
+        const w = measure("new", 0);
+        text("new", middle(0, y + rowH / 2), 0, width - edge - 22 - w, !chosen);
+        room -= w + 16;
+      }
+      text(label, middle(1, y + rowH / 2), 1, x, !chosen, room);
+      y += rowPitch;
     });
+    for (const reading of readings) {
+      if (!ruled) { fill(edge, y + 4, width - 2 * edge, 3); y += 30; ruled = true; }
+      text(reading, y + 34, 0, edge);
+      y += 52;
+    }
     const chosenRow = entries[index];
     spoken.textContent = [pageTitle(page), (chosenRow?.[0] || "") + (chosenRow?.[4] ? ", new" : ""), ...readings]
       .filter(Boolean).join(" · ");
     panel.submit(frame());
-  }
-  function drawIcon(name, x, y, inverse = false, scale = 1) {
-    const mark = iconNames.indexOf(name);
-    ctx.fillStyle = inverse ? light : dark;
-    if (mark < 0 || !symbols) return false;
-    for (let dy = 0; dy < 16; dy++) {
-      const bits = symbols.getUint16(mark * 32 + dy * 2, true);
-      for (let dx = 0; dx < 16; dx++)
-        if (bits & (0x8000 >>> dx)) ctx.fillRect(x + dx * scale, y + dy * scale, scale, scale);
-    }
-    return true;
   }
   const nativeFrame = ctx.createImageData(ink.width, ink.height);
   let cachedBits;
@@ -701,8 +684,9 @@ const radio3d = (() => {
   }
   function background() {
     ctx.fillStyle = light;
-    ctx.fillRect(0, 0, width, height + 1);
-    ctx.putImageData(boardFrame(), 0, 0, 0, 0, ink.width, 30 * unit);
+    ctx.fillRect(0, 0, width, height);
+    // The status bar is the firmware's own, from its frame.
+    ctx.putImageData(boardFrame(), 0, 0, 0, 0, ink.width, 90);
   }
   function choose(i = index) {
     if (!page) {

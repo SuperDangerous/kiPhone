@@ -63,35 +63,36 @@ The person holding kiPhone is a child. The person reading the website is usually
 
 The child holding kiPhone may not read yet. Every screen follows one structure, and grown-ups teach the keys, so the screen carries no instructions.
 
-| Zone | Rows (layout units) | Holds |
+| Zone | Panel pixels | Holds |
 | --- | --- | --- |
-| Status bar | 11 to 23 | Time · message envelope, GPS, signal, battery |
-| Picture | 54 to 150 | Ask, Mom, Dad, Messages or Tools as a 32 × 32 picture at three dots per pixel |
-| Name | 160 | The card's name |
-| State slot | 200 to 236 | One 16 × 12 glyph at three dots per pixel, or nothing |
-| Bottom row | 248 to 256 | Where you are (five marks) or how far along (four rings) |
+| Status bar | rows 42 to 66 | Time · message envelope, GPS, signal, battery |
+| Picture | rows 128 to 368 | Ask, Mom, Dad, Messages or Tools, 240 pixels square |
+| Name | baseline 446 | The card's name |
+| Slot | rows 520 to 632 | One state glyph, or "2 new messages" in words, or nothing |
+| Bottom row | centred on 738 | Where you are (five dashes) or how far along (four rings) |
 
-The home screen is a **ring of five cards**: Ask, Mom, Dad, Messages and Tools. Up and Down step around it, one card per press, so there is no menu to open and no list a child has to read. Five 6-unit marks on the bottom row show the position; the current card's mark is three times as long. While talking, playing or sending, four rings take their place, so the bottom row always answers one question: where am I, or how long is left.
+The home screen is a **ring of five cards**: Ask, Mom, Dad, Messages and Tools. Up and Down step around it, one card per press, so there is no menu to open and no list a child has to read. Five short rounded dashes on the bottom row show the position; the current card's dash is longer and heavier. While talking, playing or sending, four rings take their place, so the bottom row always answers one question: where am I, or how long is left.
 
-- Ask, Messages and Tools share the face pictures' grid and a three-pixel stroke. Messages is a stack of envelopes; Tools is three sliders, because it is for grown-ups.
+- **Drawn for the panel's own pixels.** Every picture and glyph is drawn once on a 100 × 100 design grid in [firmware/art/generate.py](firmware/art/generate.py), then rasterised at the exact size it is shown, with 8× supersampling cut to one bit. Nothing is a small bitmap scaled up, so curves stay smooth and strokes stay even (5 to 7 pixels at every size). Run `python3 firmware/art/generate.py` after changing a drawing; it writes `firmware/include/b31_art.h`.
+- **One typeface.** Text uses Instrument Sans, the site's typeface, baked to one bit at four sizes by `python3 firmware/fonts/generate.py --b31`: 60 px bold for card names, 44 px for list rows and counts, 34 px for list titles and readings, 31 px for the status bar's time and GPS.
+- **Margins.** A 30-pixel margin on every side. Text, pictures and marks never come closer to the edge.
+- **New messages in words.** A card with something unheard says so under the name: a count in a solid disc, then "new message", "new messages" or, on Ask, "new answer". A grown-up can read it out, and the number means something even before a child reads. The status bar's envelope says that something waits somewhere.
+- Ask, Messages and Tools share the faces' stroke. Mom has a bob and a bun; Dad has glasses. Messages is two envelopes; Tools is three sliders, because it is for grown-ups.
 - Select plays a person's newest message, or opens Messages or Tools. Talk talks on a person's card, does nothing on Messages or Tools, and always goes home from a list.
-- Lists keep a small title for grown-ups, then rows 32 units tall that reuse the card pictures at one dot per pixel, so a face means the same thing everywhere. The chosen row is a solid bar with one-unit rounded corners; a face on it sits on its own paper tile, never in negative. A small envelope at the end of a row marks a message nobody has heard. There is no Back row.
+- **Lists** keep a small title for grown-ups, then rows 92 pixels tall: a 64-pixel head drawn for that size, then the name. The chosen row is a solid bar with fully rounded ends; its face sits on a paper disc, so a face is never shown in negative. "new" at the end of a row marks a message nobody has heard. Readings on Tools sit under a thin rule and cannot be chosen. There is no Back row.
 - Each card and row speaks its name as you land on it (the cues in `firmware/data/cues`), for children who can't read yet.
-
-- Every status mark is exactly 12 units tall on the same baseline and drawn with 2-unit strokes. The time and the word GPS use the status bar's own 7 × 12 type with the same stroke, so letters and icons match. Marks sit 6 units apart.
-- State glyphs are drawn with 2-pixel strokes on a 16 × 12 grid and share one drawing between both sizes, so the line weight is always a sixth of the height: the envelope in the status bar is the envelope in the state slot.
-- Progress suits e-ink: every change is a slow refresh, so progress moves in four coarse steps (rings that fill), each a partial refresh, never a smooth bar, spinner or animation. Recording counts its 30 seconds; playback and sending count their bytes.
-- State glyphs: envelope (new message), microphone (talking), speaker (playing), hourglass (waiting), check (delivered). One at a time.
-- No arrows, key hints, counts or sentences. Faults meant for grown-ups ("Memory full. Ask a grown-up") are the only words, set in the state slot.
-- Keep everything inside the panel's 10-unit clear border.
-- Firmware ([paper.h](firmware/include/paper.h)) is the source. The simulator and bench draw activity screens in [paper.js](site/simulator/paper.js) on the same grid with the same glyphs (`menu-icons.bin`, `family-faces.bin`).
+- **Status bar.** Every mark is 24 pixels tall, the cap height of the time, on one baseline, with 5-pixel strokes. Marks sit 18 pixels apart.
+- **Progress suits e-ink.** Every change is a slow refresh, so progress moves in four coarse steps (rings that fill), each a partial refresh, never a smooth bar, spinner or animation. Recording counts its 30 seconds; playback and sending count their bytes.
+- **State glyphs:** microphone (talking), speaker (playing), hourglass (waiting), check (delivered), letter (arriving). One at a time.
+- No arrows or key hints. The only words are names, the new-message count and faults meant for grown-ups ("Memory full. Ask a grown-up"), set in the slot.
+- Firmware ([paper.h](firmware/include/paper.h)) is the source. The simulator and bench draw activity screens in [paper.js](site/simulator/paper.js) on the same grid with the same art and type (`eink-art.bin`, `paper-font.bin`, exported by `simulator/export_display.py`).
 
 ## Imagery
 
-- The hero handset stands directly on the paper, cut out of its studio backdrop with a soft shadow. Its screen shows the firmware's New message frame, painted on with `python3 tools/brand/paint-screen.py`. Rebuild the cut-out with `python3 tools/brand/cut-hero.py`, then the social card with `node tools/brand/render-og.cjs`.
+- The hero handset stands directly on the paper, cut out of its studio backdrop with a soft shadow. Its screen shows the firmware's New message frame, painted on with `python3 tools/brand/paint-screen.py`. Rebuild the cut-out with `python3 tools/brand/cut-hero.py`, then the social card with `node tools/brand/render-og.cjs`. Put the same frame on the 3D model's screen with `python3 tools/brand/screen-texture.py`.
 - Other product renders and CAD views sit on `--paper-2` or a pale grey-green plate.
 - The component pictures in [site/assets/parts](site/assets/parts/) are rendered from [the assembly](site/assets/handset.glb) with one camera angle and lighting. To rebuild them after a CAD change, run `npm ci` and `npm run parts` in [tools/viewer](tools/viewer/).
-- E-paper frames from [site/simulator/frames](site/simulator/frames/) render with `image-rendering: pixelated` inside a thin shell-colored bezel.
+- E-paper frames from [site/simulator/frames](site/simulator/frames/) are drawn at the panel's own resolution, so they scale smoothly; never set `image-rendering: pixelated` on them, which drops pixels when a frame is shown smaller.
 
 ## Motion
 

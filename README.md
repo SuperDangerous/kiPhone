@@ -1,4 +1,4 @@
-<p align="center"><img src="site/assets/handset.webp" width="520" alt="The kiPhone handset: a blue phone with an e-paper screen showing Mom's face with a new-message envelope, and four keys on its side"></p>
+<p align="center"><img src="site/assets/handset.webp" width="520" alt="The kiPhone handset: a blue phone with an e-paper screen showing Mom's picture and “1 new message”, and four keys on its side"></p>
 
 <h1 align="center"><img src="site/assets/brand/logo.svg" height="56" alt="kiPhone"></h1>
 
@@ -23,7 +23,7 @@ The handset has an e-paper screen and four keys on its side. Each person is a pi
 | **Talk** (orange) | Hold and speak to the person on screen. Let go to send. | Go back home |
 | **Select** | Play or stop their newest message, or open Messages or Tools | Play the message, or use the row |
 
-When a message arrives, the phone taps once and an envelope appears under that person's face. After listening, holding Talk answers that person.
+When a message arrives, the phone taps once and the person's card says "1 new message" under their picture. After listening, holding Talk answers that person.
 
 **Ask** is a separate conversation for questions. The relay sends the spoken question to an AI with instructions to answer in one or two short sentences suitable for a young child. Those instructions live on the relay you run, so you decide what is appropriate for your child. Messages to family never go to the AI.
 

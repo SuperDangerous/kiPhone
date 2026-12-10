@@ -22,6 +22,7 @@ uint8_t outCount = 0, newCount = 0;
 String firstOut, firstNew, lastHeard, receipt;
 #ifdef KIPHONE_B31
 String channelNew[3], channelHeard[3];
+uint8_t channelCount[3]; // Unheard messages from each of Dad, Mom and Ask.
 navigation::Reader navReader;
 #endif
 int replyTarget = -1;
@@ -43,7 +44,7 @@ void scan() {
   firstOut = firstNew = lastHeard = receipt = "";
   outCount = newCount = 0;
 #ifdef KIPHONE_B31
-  for (int i=0; i<3; ++i) channelNew[i] = channelHeard[i] = "";
+  for (int i=0; i<3; ++i) { channelNew[i] = channelHeard[i] = ""; channelCount[i] = 0; }
 #endif
   if (!fsOK)
     return;
@@ -54,6 +55,7 @@ void scan() {
     if ((n.startsWith("/i") || n.startsWith("/h")) && n.endsWith(".wav") && n.length() >= 5) {
       const int channel = n[n.length()-5] - '0';
       if (channel >= 0 && channel < 3) {
+        if (n.startsWith("/i") && channelCount[channel] < 255) ++channelCount[channel];
         if (n.startsWith("/i") && (!channelNew[channel].length() || n < channelNew[channel])) channelNew[channel] = n;
         if (n.startsWith("/h") && n > channelHeard[channel]) channelHeard[channel] = n;
       }
@@ -544,7 +546,7 @@ void menuFrame(MenuFrame &frame) {
       const char t = name[name.length()-5];
       char label[24];
 #ifdef KIPHONE_B31
-      // The face says who; a small envelope marks what nobody has heard yet.
+      // The face says who; "new" marks what nobody has heard yet.
       snprintf(label,sizeof(label),"%s",t=='0' ? "Dad" : t=='1' ? "Mom" : "Ask");
       frame.fresh[frame.count] = name.startsWith("/i");
 #else
@@ -701,6 +703,8 @@ void screen() {
 #ifdef KIPHONE_B31
   s.card = page == Page::Home ? card : -1;
   s.gps = device::screen.phase == pocket::GpsPhase::Fixed ? 2 : 0;
+  // The card says how many are waiting in words: a person's own, or all of them on Messages.
+  s.fresh = card == Paper::CardMessages ? newCount : card < Paper::CardMessages ? channelCount[int(s.handset.target)] : 0;
 #endif
   // Four coarse steps: each one is a partial e-ink refresh, so no more than four.
   s.progress = -1;

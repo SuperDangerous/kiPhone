@@ -102,7 +102,7 @@ class Radio(unittest.TestCase):
         # The battery is the rightmost mark; signal bars sit just left of it.
         empty = header(lambda x: x >= 375)
         self.act(action="battery", bars=4)
-        self.assertEqual(len(header(lambda x: x >= 375) - empty), 4*3*4*9)
+        self.assertEqual(len(header(lambda x: x >= 375) - empty), 4*5*8)  # Four 5 x 8 cells.
         full = header(lambda x: 300 <= x < 375)
         self.act(action="signal", on=True, coverage="weak")
         s.registered = 0

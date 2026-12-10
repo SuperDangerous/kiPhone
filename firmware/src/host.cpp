@@ -45,11 +45,11 @@ void radio_restore(int power, int target) {
 extern "C" int radio_paper_bytes() { return sizeof(pocket::Paper::bits); }
 extern "C" const uint8_t *radio_paper(int link, int queued, int unread,
                                       const char *msg, const char *sender, int signalBars, int batteryBars, int reply,
-                                      int clock, int gps, int progress, int card) {
+                                      int clock, int gps, int progress, int card, int fresh) {
   static pocket::Paper p;
   auto display=h;
   if (reply==0 || reply==1) display.target=static_cast<pocket::Target>(reply);
-  p.draw(display, link, queued, unread, msg, sender, signalBars, batteryBars, reply>=0, clock, gps, progress, card);
+  p.draw(display, link, queued, unread, msg, sender, signalBars, batteryBars, reply>=0, clock, gps, progress, card, fresh);
   return p.bits;
 }
 // A B31 list page. Rows are separated by newlines; icons holds one digit per
@@ -94,4 +94,8 @@ extern "C" const uint16_t *radio_menu_icons() { return &pocket::menuIcons[0][0];
 extern "C" int radio_menu_icons_bytes() { return sizeof(pocket::menuIcons); }
 extern "C" const uint32_t *radio_family_faces() { return &pocket::familyFaces[0][0]; }
 extern "C" int radio_family_faces_bytes() { return sizeof(pocket::familyFaces); }
+#ifdef KIPHONE_B31
+extern "C" const uint8_t *radio_ink_art() { return pocket::inkArt; }
+extern "C" int radio_ink_art_bytes() { return sizeof(pocket::inkArt); }
+#endif
 #endif

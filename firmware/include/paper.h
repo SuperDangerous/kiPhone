@@ -3,6 +3,9 @@
 #include "handset.h"
 #include "ink_type.h"
 #include "menu_icons.h"
+#ifdef KIPHONE_B31
+#include "b31_art.h"
+#endif
 #include <stdio.h>
 #include <string.h>
 namespace pocket {
@@ -106,56 +109,41 @@ struct Paper {
     if (batteryBars < 0) rect(bx+8,18,5,2);
     else for (int i=0; i<batteryBars && i<4; ++i) rect(bx+3+4*i,15,3,7);
   }
-  // B31 status bar: one set of marks, all 12 units tall on one baseline and
-  // all drawn with 2-unit strokes, the same weight as the status type.
-  // The time on the left; a waiting message, GPS, signal and battery on the right.
-  static constexpr int barTop = 11, barH = 12, stroke = 2;
-  int statusText(const char *text, int x) {
-    for (; *text; ++text) {
-      const char *at = strchr(statusChars, *text);
-      if (!at) { x += 4; continue; }
-      const auto &rows = statusType[at - statusChars];
-      const int shift = *text == ':' ? -2 : 0;
-      for (int r = 0; r < 12; ++r)
-        for (int c = 0; c < 7; ++c)
-          if (rows[r] & (0x40 >> c)) rect(x + shift + c, barTop + r, 1, 1);
-      x += *text == ':' ? 4 : 9;
-    }
-    return x - 2;
-  }
-  static int statusWidth(const char *text) {
-    int w = 0;
-    for (; *text; ++text) w += *text == ':' ? 4 : strchr(statusChars, *text) ? 9 : 4;
-    return w - 2;
-  }
+  // B31 status bar, drawn at panel pixels on one baseline: the time on the
+  // left; a waiting message, GPS, signal and battery on the right. Marks are
+  // 24 pixels tall, the cap height of the time, with 5-pixel strokes.
+  static constexpr int barBase = 66, barH = 24, stroke = 5, edge = 30;
   void statusB31(int signalBars, int batteryBars, bool unread, int clock, int gps) {
-    const int base = barTop + barH;
+#ifdef KIPHONE_B31
+    const int top = barBase - barH;
     if (clock >= 0) {
       char time[6];
       snprintf(time, sizeof time, "%d:%02d", (clock / 60 + 11) % 12 + 1, clock % 60);
-      statusText(time, inset);
+      text(time, barBase, 3, edge);
     }
-    // Right to left, 6 units apart: battery, signal, GPS, waiting message.
-    int x = layoutWidth - inset - 24;
-    rect(x, barTop, 22, stroke); rect(x, base - stroke, 22, stroke);
-    rect(x, barTop, stroke, barH); rect(x + 20, barTop, stroke, barH);
-    rect(x + 22, barTop + 4, 2, 4);
-    if (batteryBars < 0) rect(x + 8, barTop + 5, 6, 2);
-    else for (int i = 0; i < batteryBars && i < 4; ++i) rect(x + 3 + 4 * i, barTop + 4, 3, 4);
-    // Signal: four 2-unit bars on a 4-unit pitch; missing bars keep a 2 x 2 foot.
-    x -= 6 + 14;
+    // Right to left, 18 pixels apart: battery, signal, GPS, waiting message.
+    int x = width - edge - 46;
+    frame(x, top, 42, barH, 6, 4);
+    fill(x + 42, top + 7, 4, barH - 14);
+    if (batteryBars < 0) fill(x + 14, top + 10, 14, 4);
+    else for (int i = 0; i < batteryBars && i < 4; ++i) fill(x + 8 + 7 * i, top + 8, 5, barH - 16);
+    // Signal: four bars on a 9-pixel pitch; a missing bar keeps a square foot.
+    x -= 18 + 32;
     for (int i = 0; i < 4; ++i) {
-      const int h = 3 * (i + 1);
-      rect(x + 4 * i, i < signalBars ? base - h : base - stroke, stroke, i < signalBars ? h : stroke);
+      const int h = 6 * (i + 1);
+      fill(x + 9 * i, i < signalBars ? barBase - h : barBase - stroke, stroke, i < signalBars ? h : stroke);
     }
     if (gps == 2) {
-      x -= 6 + statusWidth("GPS");
-      statusText("GPS", x);
+      x -= 18 + InkType(3).measure("GPS");
+      text("GPS", barBase, 3, x);
     }
     if (unread) {
-      x -= 6 + 16;
-      stamp(MenuIcon::Mail, x, barTop);
+      x -= 18 + artWidth(Art::Mail);
+      blit(Art::Mail, x, top);
     }
+#else
+    (void)signalBars; (void)batteryBars; (void)unread; (void)clock; (void)gps;
+#endif
   }
   void drawMenu(const MenuFrame &frame, uint8_t link, int signalBars, int batteryBars, bool unread, int clock = -1, int gps = 0) {
     memset(bits, 0, sizeof(bits));
@@ -222,12 +210,12 @@ struct Paper {
   }
   void draw(const Handset &h, uint8_t link, int queued, int unread,
             const char *notice, const char *sender, int signalBars, int batteryBars, bool replying=false,
-            int clock = -1, int gps = 0, int progress = -1, int card = -1) {
+            int clock = -1, int gps = 0, int progress = -1, int card = -1, int fresh = 0) {
     memset(bits, 0, sizeof(bits));
     // A sleeping screen keeps its ink for hours, so it shows no time.
     statusBar(link,signalBars,batteryBars,unread > 0,h.mode == Off ? -1 : clock,gps);
     if (unit == 3) {
-      drawB31(h, queued, unread, notice, sender, replying, progress, card);
+      drawB31(h, queued, unread, notice, sender, replying, progress, card, fresh);
       return;
     }
     if (h.mode == Off) {
@@ -275,15 +263,15 @@ struct Paper {
       footer(unit == 3 ? "Press Select to stop" : "Press Play to stop");
     else if (channelUnread) label("New message", layoutHeight-61, 1);
   }
-  // B31 screens share one structure, top to bottom:
-  //   status bar  rows 11-23   time | message, GPS, signal, battery
-  //   picture     rows 54-150  32 x 32 at three dots: Ask, Mom, Dad, Messages or Tools
-  //   name        row 160      the card's name
-  //   state slot  rows 200-236 one 16 x 12 glyph at three dots, or nothing
-  //   bottom row  rows 248-256 where you are in the ring, or how far along you are
-  // No words for the child to read and no key hints: the picture says who,
-  // the state glyph says what is happening, and a grown-up teaches the keys.
-  static constexpr int faceTop = 54, nameY = 160, slotY = 200;
+  // B31 screens share one structure, top to bottom, in panel pixels:
+  //   status bar  rows 42-66    time | message, GPS, signal, battery
+  //   picture     rows 128-368  Ask, Mom, Dad, Messages or Tools, drawn at this size
+  //   name        baseline 446  the card's name
+  //   slot        rows 520-632  one state glyph, or "2 new messages" in words
+  //   bottom row  centred 738   where you are in the ring, or how far along you are
+  // Pictures come from firmware/art/generate.py, drawn for this panel's own
+  // pixel grid so every curve is smooth and every stroke the same weight.
+  static constexpr int pictureY = 128, nameBase = 446, slotTop = 520, slotMid = 576, rowMid = 738;
   // The home screen is a ring of five cards that Up and Down step through.
   enum Card : uint8_t { CardAsk, CardMom, CardDad, CardMessages, CardTools, cardCount };
   static int cardOf(Target t) { return t == Ask ? CardAsk : t == Mom ? CardMom : CardDad; }
@@ -291,98 +279,205 @@ struct Paper {
     static const char *names[] = {"Ask", "Mom", "Dad", "Messages", "Tools"};
     return card >= 0 && card < cardCount ? names[card] : "";
   }
-  static int cardPicture(int card) { return card == CardAsk ? 2 : card == CardMom ? 1 : card == CardDad ? 0 : card; }
-  // Progress on e-ink moves in four steps, not a smooth bar: each step costs a
-  // refresh, so four rings under the state glyph fill one quarter at a time.
-  static constexpr int stepsY = 248;
-  void steps(int done) {
-    for (int i = 0; i < 4; ++i) {
-      const int x = (layoutWidth - 50) / 2 + 14 * i;
-      rect(x + 2, stepsY, 4, 8); rect(x, stepsY + 2, 8, 4); rect(x + 1, stepsY + 1, 6, 6); // An 8 x 8 disc.
-      if (i >= done) { rect(x + 2, stepsY + 2, 4, 4, false); } // A ring with a 2-unit wall.
+#ifdef KIPHONE_B31
+  // Pixel-level drawing for B31.
+  void fill(int x, int y, int w, int h, bool ink = true) {
+    for (int row = y; row < y + h; ++row)
+      for (int col = x; col < x + w; ++col) pixel(col, row, ink);
+  }
+  // A rounded box: each row is inset where the corner circle cuts it.
+  void round(int x, int y, int w, int h, int r, bool ink = true) {
+    if (r * 2 > h) r = h / 2;
+    for (int row = 0; row < h; ++row) {
+      int in = 0;
+      const int dy = row < r ? r - row : row >= h - r ? row - (h - r) + 1 : 0;
+      if (dy) {
+        const float fy = dy - 0.5f;
+        float span = float(r * r) - fy * fy;
+        int k = 0;
+        while ((k + 1) * (k + 1) <= span) ++k;
+        in = r - k;
+      }
+      fill(x + in, y + row, w - 2 * in, 1, ink);
     }
   }
-  // Where you are in the ring: five thin dashes on the same row as the steps,
-  // the current card a longer, heavier bar. Flat lines never read as the round
-  // progress steps. It answers "is there more?" without arrows.
-  static constexpr int marksY = 251, markW = 8, markLong = 20, markGap = 5;
+  void frame(int x, int y, int w, int h, int r, int line) {
+    round(x, y, w, h, r);
+    round(x + line, y + line, w - 2 * line, h - 2 * line, r > line ? r - line : 0, false);
+  }
+  void disc(int cx, int cy, int r, bool ink = true) { round(cx - r, cy - r, 2 * r, 2 * r, r, ink); }
+  static const uint8_t *artEntry(Art a) { return inkArt + 1 + 8 * static_cast<unsigned>(a); }
+  static int artWidth(Art a) { return artEntry(a)[0] | artEntry(a)[1] << 8; }
+  static int artHeight(Art a) { return artEntry(a)[2] | artEntry(a)[3] << 8; }
+  void blit(Art a, int x, int y, bool ink = true) {
+    const uint8_t *e = artEntry(a);
+    const int w = artWidth(a), h = artHeight(a), stride = (w + 7) / 8;
+    const uint8_t *rows = inkArt + 1 + 8 * inkArt[0] + (e[4] | e[5] << 8 | uint32_t(e[6]) << 16 | uint32_t(e[7]) << 24);
+    for (int r = 0; r < h; ++r)
+      for (int c = 0; c < w; ++c)
+        if (rows[r * stride + c / 8] & (128 >> (c % 8))) pixel(x + c, y + r, ink);
+  }
+  // Where a style's capital letters sit in its glyph box: top row and baseline.
+  static void caps(int style, int &top, int &base) {
+    top = 255; base = 0;
+    InkType(style).paint("H", 0, 0, [&](int, int y) { if (y < top) top = y; if (y + 1 > base) base = y + 1; });
+  }
+  // Text on a baseline. Without x it is centred; it steps down a style, then
+  // ends in "..." rather than run past room.
+  int text(const char *value, int baseline, int style, int x = -1, bool ink = true, int room = 0) {
+    if (!room) room = x < 0 ? width - 2 * edge : width - edge - x;
+    while (style == 2 || style == 1) {
+      if (InkType(style).measure(value) <= room) break;
+      style = style == 2 ? 1 : 0;
+    }
+    InkType font(style);
+    char shortened[48];
+    if (font.measure(value) > room) {
+      int n = 0, used = font.measure("...");
+      while (value[n] && n < int(sizeof(shortened)) - 4 && used + font.width(value[n]) <= room) {
+        used += font.width(value[n]);
+        shortened[n] = value[n];
+        ++n;
+      }
+      strcpy(shortened + n, "...");
+      value = shortened;
+    }
+    int top, base;
+    caps(style, top, base);
+    const int w = font.measure(value), left = x < 0 ? (width - w) / 2 : x;
+    font.paint(value, left, baseline - base, [&](int col, int row) { pixel(col, row, ink); });
+    return w;
+  }
+  // The baseline that centres a style's capitals on a row's middle.
+  static int middle(int style, int mid) {
+    int top, base;
+    caps(style, top, base);
+    return mid + (base - top) / 2;
+  }
+  // Where you are in the ring: five short rounded dashes, the current card a
+  // longer, heavier one. They answer "is there more?" without arrows.
   void marks(int at) {
-    int x = (layoutWidth - (markLong + (cardCount - 1) * (markW + markGap))) / 2;
+    const int shortW = 16, longW = 44, gap = 12;
+    int x = (width - (longW + (cardCount - 1) * (shortW + gap))) / 2;
     for (int i = 0; i < cardCount; ++i) {
-      if (i == at) rect(x, marksY - 1, markLong, 4);
-      else rect(x, marksY, markW, 2);
-      x += (i == at ? markLong : markW) + markGap;
+      if (i == at) round(x, rowMid - 4, longW, 8, 4);
+      else round(x, rowMid - 3, shortW, 6, 3);
+      x += (i == at ? longW : shortW) + gap;
     }
   }
-  void drawB31(const Handset &h, int queued, int unread,
-               const char *notice, const char *sender, bool, int progress, int card = -1) {
+  // Progress on e-ink moves in four steps, not a smooth bar: each step costs a
+  // refresh, so four rings fill one at a time.
+  void steps(int done) {
+    const int d = 26, pitch = 42;
+    const int x0 = (width - (3 * pitch + d)) / 2;
+    for (int i = 0; i < 4; ++i) {
+      round(x0 + pitch * i, rowMid - d / 2, d, d, d / 2);
+      if (i >= done) round(x0 + pitch * i + 5, rowMid - d / 2 + 5, d - 10, d - 10, d / 2 - 5, false);
+    }
+  }
+  // "1 new message": the count in a solid disc, then the words, centred as one line.
+  void waiting(int count, const char *one, const char *many) {
+    char number[12];
+    snprintf(number, sizeof number, "%d", count > 99 ? 99 : count);
+    const char *words = count == 1 ? one : many;
+    InkType font(1);
+    const int d = 56, gap = 14, w = d + gap + font.measure(words);
+    const int x = (width - w) / 2, base = middle(1, slotMid);
+    disc(x + d / 2, slotMid, d / 2);
+    text(number, base, 1, x + (d - font.measure(number)) / 2 + 1, false);
+    text(words, base, 1, x + d + gap);
+  }
+  static Art cardArt(int card) {
+    static const Art art[] = {Art::Ask, Art::Mom, Art::Dad, Art::Messages, Art::Tools};
+    return art[card];
+  }
+  void picture(Art a) { blit(a, (width - artWidth(a)) / 2, pictureY); }
+#endif
+  void drawB31(const Handset &h, int queued, int, const char *notice, const char *, bool,
+               int progress, int card = -1, int fresh = 0) {
+#ifdef KIPHONE_B31
     if (h.mode == Off) {
-      stamp(MenuIcon::Moon, (layoutWidth - 96) / 2, faceTop + 15, 6);
+      blit(Art::Moon, (width - artWidth(Art::Moon)) / 2, 300);
       return;
     }
     if (card == CardMessages || card == CardTools) {
-      picture(card, (layoutWidth - 96) / 2, faceTop, 3);
-      label(cardName(card), nameY, 2);
-      // The status bar's envelope already says something is unheard; the
-      // picture is envelopes, so the slot stays empty rather than say it twice.
+      picture(cardArt(card));
+      text(cardName(card), nameBase, 2);
+      if (card == CardMessages && fresh > 0) waiting(fresh, "new message", "new messages");
       marks(card);
       return;
     }
-    portrait(static_cast<unsigned>(h.target), faceTop);
-    label(h.target == Ask ? "Ask" : targetName(h.target), nameY, 2);
+    picture(cardArt(cardOf(h.target)));
+    text(h.target == Ask ? "Ask" : targetName(h.target), nameBase, 2);
     const bool busy = h.mode == Recording || h.mode == Listening;
     if (notice && *notice && h.mode == Ready) { // Faults are for grown-ups, so they stay in words.
       const char *split = strstr(notice, ". ");
       if (split && split - notice < 24) {
         char first[24];
         snprintf(first, sizeof first, "%.*s.", int(split - notice), notice);
-        label(first, slotY + 2, 0);
-        label(split + 2, slotY + 20, 0);
+        text(first, slotMid - 6, 0);
+        text(split + 2, slotMid + 40, 0);
       } else {
-        label(notice, slotY + 12, 0);
+        text(notice, middle(0, slotMid), 0);
       }
       marks(cardOf(h.target));
       return;
     }
-    const bool here = unread && sender && *sender;
-    const MenuIcon state = h.mode == Recording ? MenuIcon::Mic
-                         : h.mode == Listening ? MenuIcon::Speaker
-                         : here ? MenuIcon::Mail
-                         : queued ? MenuIcon::Wait
-                         : MenuIcon::None;
-    if (state != MenuIcon::None) stamp(state, (layoutWidth - 48) / 2, slotY, 3);
+    const bool glyph = busy || queued;
+    if (glyph) {
+      const Art state = h.mode == Recording ? Art::Mic : h.mode == Listening ? Art::Speaker : Art::Wait;
+      blit(state, (width - artWidth(state)) / 2, slotTop);
+    } else if (fresh > 0) {
+      if (h.target == Ask) waiting(fresh, "new answer", "new answers");
+      else waiting(fresh, "new message", "new messages");
+    }
     if (busy) { if (progress >= 0) steps(progress); }
     else marks(cardOf(h.target));
+#else
+    (void)h; (void)queued; (void)notice; (void)progress; (void)card; (void)fresh;
+#endif
   }
-  // Lists (Messages and Tools) on B31: a title for grown-ups, then rows of
-  // 32-unit pictures, the same drawings as the cards at one dot per pixel.
-  // The chosen row is knocked out of a solid bar. Talk always goes home, so
-  // there is no Back row.
-  static constexpr int listTop = 66, listStep = 37, rowH = 32;
+  // Lists (Messages and Tools) on B31: a small title for grown-ups, then rows
+  // of a face and a name. The chosen row is a solid rounded bar; its face sits
+  // on a paper disc so it never turns negative. Rows after the first with no
+  // picture on Tools are readings: they sit under a rule and cannot be chosen.
+  // Talk always goes home, so there is no Back row.
+  static constexpr int listTop = 166, rowH = 92, rowPitch = 104;
   void listB31(const MenuFrame &frame) {
-    label(frame.title, 42, 0, inset);
+#ifdef KIPHONE_B31
+    text(frame.title, 136, 0, edge);
+    int y = listTop;
+    bool rule = false;
     for (unsigned i = 0; i < frame.count && i < MenuFrame::capacity; ++i) {
-      const int y = listTop + listStep * int(i);
-      const bool chosen = frame.selected == i;
-      if (chosen) {
-        rect(inset, y, contentWidth, rowH);
-        rect(inset, y, 1, 1, false); rect(inset + contentWidth - 1, y, 1, 1, false); // Round the corners.
-        rect(inset, y + rowH - 1, 1, 1, false); rect(inset + contentWidth - 1, y + rowH - 1, 1, 1, false);
-      }
       const MenuIcon icon = frame.icons[i];
-      int text = inset + 6;
-      if (icon == MenuIcon::Dad || icon == MenuIcon::Mom || icon == MenuIcon::Ask) {
-        // On the chosen row the face sits on its own paper tile, never in negative.
-        if (chosen) { rect(inset + 3, y + 2, 34, 28, false); rect(inset + 4, y + 1, 32, 30, false); }
-        picture(static_cast<unsigned>(icon), inset + 4, y, 1);
-        text = inset + 44;
-      } else if (icon != MenuIcon::None) {
-        stamp(icon, inset + 12, y + 8, 1, !chosen);
-        text = inset + 44;
+      const bool face = icon == MenuIcon::Dad || icon == MenuIcon::Mom || icon == MenuIcon::Ask;
+      if (i > 0 && icon == MenuIcon::None) { // A reading.
+        if (!rule) { fill(edge, y + 4, width - 2 * edge, 3); y += 30; rule = true; }
+        text(frame.rows[i], y + 34, 0, edge);
+        y += 52;
+        continue;
       }
-      label(frame.rows[i], y, 1, text, chosen, rowH);
-      if (frame.fresh[i]) stamp(MenuIcon::Mail, layoutWidth - inset - 22, y + 10, 1, !chosen);
+      const bool chosen = frame.selected == i;
+      if (chosen) round(edge - 8, y, width - 2 * edge + 16, rowH, rowH / 2);
+      int x = edge + 22;
+      if (face) {
+        if (chosen) disc(edge + 38, y + rowH / 2, 38, false);
+        const Art head = icon == MenuIcon::Dad ? Art::DadHead : icon == MenuIcon::Mom ? Art::MomHead : Art::AskHead;
+        blit(head, edge + 38 - artWidth(head) / 2, y + (rowH - artHeight(head)) / 2);
+        x = edge + 98;
+      }
+      int room = width - edge - 22 - x;
+      if (frame.fresh[i]) {
+        const int w = InkType(0).measure("new");
+        text("new", middle(0, y + rowH / 2), 0, width - edge - 22 - w, !chosen);
+        room -= w + 16;
+      }
+      text(frame.rows[i], middle(1, y + rowH / 2), 1, x, !chosen, room);
+      y += rowPitch;
     }
+#else
+    (void)frame;
+#endif
   }
 };
 } // namespace pocket

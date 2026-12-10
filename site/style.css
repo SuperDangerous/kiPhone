@@ -152,7 +152,7 @@ h2{font-size:var(--step-4);max-width:15ch;margin-top:18px}
 .device-side{order:-1;aspect-ratio:378/1400;filter:drop-shadow(0 30px 40px rgb(19 33 30 / .18))}
 .device img,.device-side img{display:block;width:100%;height:100%;user-select:none;-webkit-user-select:none}
 .glass{position:absolute;inset:16.857% 14.308%;overflow:hidden;background:#f1efe4}
-.glass .ink{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.glass .ink{position:absolute;inset:0;width:100%;height:100%}
 /* Side keys: a quiet ring shows which key the beat is pressing. */
 .device-side i{position:absolute;left:56.35%;width:28%;border-radius:99px;transform:translate(-50%,-50%);box-shadow:0 0 0 0 transparent;transition:box-shadow .35s cubic-bezier(.2,.7,.2,1)}
 .device-side i[data-key=talk]{top:33.9%;height:15.5%}
@@ -192,7 +192,7 @@ h2{font-size:var(--step-4);max-width:15ch;margin-top:18px}
 html:not(.js) .stage{display:none}
 html:not(.js) .story{grid-template-columns:1fr}
 html:not(.js) .beat{min-height:0;padding:24px 0}
-html:not(.js) .beat-shot{display:block;width:180px;height:auto;margin-top:20px;image-rendering:pixelated;border-radius:4px;box-shadow:0 0 0 6px #a9bfc3}
+html:not(.js) .beat-shot{display:block;width:180px;height:auto;margin-top:20px;border-radius:4px;box-shadow:0 0 0 6px #a9bfc3}
 @media (max-width:860px){
   .story{grid-template-columns:1fr;gap:0}
   .stage{grid-column:1;top:var(--head-h,64px);height:56vh;min-height:340px;z-index:2;background:var(--paper);margin-inline:calc(-1 * var(--gutter));gap:14px;padding-left:0}
@@ -351,7 +351,7 @@ html:not(.js) .beat-shot{display:block;width:180px;height:auto;margin-top:20px;i
 .steps .step-fig figcaption:not(:has(span)){display:block}
 .steps .step-fig.narrow{max-width:150px}.steps .step-fig.photo{max-width:360px}
 .steps pre code{background:none;color:inherit;padding:0;border:0;font:inherit}
-.steps .step-fig.small{max-width:150px}.steps .step-fig.small img{filter:none;image-rendering:pixelated;box-shadow:0 0 0 6px #a9bfc3;border-radius:3px}
+.steps .step-fig.small{max-width:150px}.steps .step-fig.small img{filter:none;box-shadow:0 0 0 6px #a9bfc3;border-radius:3px}
 .steps pre{margin:12px 0 0;padding:14px 16px;background:var(--forest);color:var(--on-forest);border-radius:var(--radius-s);overflow-x:auto;font:450 .8125rem/1.6 var(--mono);white-space:pre}
 .btn .label{color:inherit}
 .chapter .cutout.wide{max-width:68ch;margin-inline:0}
