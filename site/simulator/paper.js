@@ -32,6 +32,8 @@ function createPaperPanel(canvas) {
     pending = null,
     timer,
     writes = 0,
+    dirty = 0,
+    pendingBusy = false,
     awake = true,
     coldStart = false;
   canvas.dataset.refresh = "idle";
@@ -61,9 +63,9 @@ function createPaperPanel(canvas) {
     glass.putImageData(settled, 0, 0);
     active = null;
     canvas.dataset.refresh = "idle";
-    const next = pending;
+    const next = pending, nextBusy = pendingBusy;
     pending = null;
-    if (next) submit(next);
+    if (next) submit(next, nextBusy);
   }
   function drive(target, clean, done) {
     canvas.dataset.refresh = clean ? "full" : "partial";
@@ -84,16 +86,21 @@ function createPaperPanel(canvas) {
     }
     advance();
   }
-  function submit(image) {
+  function submit(image, busy = false) {
     if (!awake) return;
     if (active) {
       // The firmware overwrites a single pending frame while BUSY is high.
       pending = same(image, active) ? null : image;
+      pendingBusy = busy;
       return;
     }
     if (writes && same(settled, image)) return;
     active = image;
-    const clean = writes++ % 6 === 0;
+    // A full clean every sixth write, as on the handset, but never in the
+    // middle of talking, sending or playing: it waits for a calm frame.
+    const clean = !writes || (!busy && dirty >= 6);
+    writes++;
+    dirty = clean ? 0 : dirty + 1;
     const erase = coldStart;
     coldStart = false;
     if (motion.matches) return finish();
@@ -176,12 +183,9 @@ const radio3d = (() => {
   const frame = () => ctx.getImageData(0, 0, target.width, target.height);
   const spoken = document.querySelector("#spokenScreen");
   const { dark, light } = panel;
-  const unit = 3;
-  ctx.scale(unit, unit);
-  const width = ink.width / unit,
-    height = Math.floor(ink.height / unit),
-    inset = 10,
-    contentWidth = width - 2 * inset;
+  // Everything here is drawn in dots of 3 x 3 panel pixels, as paper.h does on B31.
+  const width = ink.width,
+    height = ink.height;
   let fonts,
     page = "",
     index = 0,
@@ -189,66 +193,64 @@ const radio3d = (() => {
     entries = [],
     signature = "",
     lastFrame = "";
-  let textPage = 0;
-  let listPage = 0, openingStep = 0;
-  let symbols;
-  const iconNames = [
-    "Dad",
-    "Mom",
-    "Ask",
-    "Back",
-    "Inbox",
-    "Outbox",
-    "Listen",
-    "More",
-    "Retry",
-    "Discard",
-    "Device",
-    "Mail",
-    "Mic",
-    "Speaker",
-    "Wait",
-    "Check",
-    "Moon",
-  ];
-  fetch("menu-icons.bin")
+  // The pictures and glyphs from firmware/art/generate.py, in b31_art.h order.
+  const artNames = ["Ask", "Mom", "Dad", "Messages", "Tools",
+    "Mic", "Speaker", "Wait", "Check", "Moon", "Mail", "Dot", "Ring",
+    "AskOnInk", "MomOnInk", "DadOnInk"];
+  let art;
+  fetch("eink-art.bin")
     .then(async (response) => {
       if (!response.ok) return;
-      const data = await response.arrayBuffer();
-      if (data.byteLength === iconNames.length * 32) {
-        symbols = new DataView(data);
-        draw();
-      }
+      const data = new DataView(await response.arrayBuffer());
+      const count = data.getUint8(0), sprites = {};
+      for (let i = 0; i < count && i < artNames.length; i++)
+        sprites[artNames[i]] = {
+          w: data.getUint16(1 + 8 * i, true),
+          h: data.getUint16(3 + 8 * i, true),
+          at: 1 + 8 * count + data.getUint32(5 + 8 * i, true),
+        };
+      art = { data, sprites };
+      lastFrame = "";
+      draw();
     })
     .catch(() => {});
-  let faces;
-  fetch("family-faces.bin")
-    .then(async (response) => {
-      if (!response.ok) return;
-      const data = await response.arrayBuffer();
-      if (data.byteLength === 3 * 32 * 4) {
-        faces = new DataView(data);
-        lastFrame = "";
-        draw();
-      }
-    })
-    .catch(() => {});
-  // The home screen's large pictures: Dad and Mom from the firmware's 32x32
-  // faces at three dots per pixel, Ask from its icon at six.
-  // The B31 grid from paper.h: subject rows 54-150, name at 160, and one
-  // 16 x 12 state glyph at three dots in rows 200-236.
-  const faceTop = 54, nameY = 160, slotY = 200, stepsY = 248;
+  // The B31 dot grid from paper.h: a 160 x 266 dot screen, 10-dot margin.
+  const D = 3, dotsW = width / D, margin = 10;
+  const pictureTop = 36, nameBase = 166, slotMid = 206, dotRowTop = 246, dotSize = 8, dotPitch = 14;
+  const S = 0, M = 1, L = 2;
   let stepTimer;
-  function drawPortrait(name) {
-    const face = ["Dad", "Mom", "Ask"].indexOf(name);
-    ctx.fillStyle = dark;
-    if (face < 0 || !faces) return false;
-    for (let y = 0; y < 32; y++) {
-      const bits = faces.getUint32((face * 32 + y) * 4, true);
-      for (let x = 0; x < 32; x++)
-        if (bits & (0x80000000 >>> x)) ctx.fillRect((width - 96) / 2 + 3 * x, faceTop + 3 * y, 3, 3);
-    }
+  const artW = (name) => art?.sprites[name]?.w || 0;
+  const artH = (name) => art?.sprites[name]?.h || 0;
+  function fill(x, y, w, h, inkOn = true) {
+    ctx.fillStyle = inkOn ? dark : light;
+    ctx.fillRect(x, y, w, h);
+  }
+  const dots = (x, y, w, h, inkOn = true) => fill(x * D, y * D, w * D, h * D, inkOn);
+  // A picture at k dots per art pixel, its corner at dot (x, y) (paper.h blit()).
+  function blit(name, x, y, k = 1, inkOn = true) {
+    if (name === "Letter") name = "Mail";
+    const sprite = art?.sprites[name];
+    if (!sprite) return false;
+    const stride = (sprite.w + 7) >> 3;
+    for (let r = 0; r < sprite.h; r++)
+      for (let c = 0; c < sprite.w; c++)
+        if (art.data.getUint8(sprite.at + r * stride + (c >> 3)) & (128 >> (c & 7))) dots(x + c * k, y + r * k, k, k, inkOn);
     return true;
+  }
+  // A bar with pixel-rounded corners (paper.h bar()).
+  function bar(x, y, w, h, steps, inkOn = true) {
+    for (let r = 0; r < h; r++) {
+      const k = r < steps.length ? steps[r] : h - 1 - r < steps.length ? steps[h - 1 - r] : 0;
+      dots(x + k, y + r, w - 2 * k, 1, inkOn);
+    }
+  }
+  // A pixel disc of diameter d with its box at (x, y) (paper.h disc()).
+  function disc(x, y, d, inkOn = true) {
+    for (let yy = 0; yy < d; yy++)
+      for (let xx = 0; xx < d; xx++) {
+        const dx = 2 * xx + 1 - d, dy = 2 * yy + 1 - d;
+        if (dx * dx + dy * dy <= d * d + 2 * d) dots(x + xx, y + yy, 1, 1, inkOn);
+      }
   }
   fetch("paper-font.bin")
     .then(async (r) => {
@@ -285,12 +287,12 @@ const radio3d = (() => {
       stride,
     };
   }
-  function measure(value, style) {
-    const text = printable(value);
-    return fonts
-      ? [...text].reduce((n, c) => n + glyph(c, style).width, 0) / unit
-      : text.length * 6;
+  // Glyphs carry their ink then a gap; a word's width leaves the last gap off.
+  const gapOf = (style) => (style === S ? 1 : 2);
+  function advance(value, style) {
+    return fonts ? [...printable(value)].reduce((n, c) => n + glyph(c, style).width, 0) : printable(value).length * 8;
   }
+  const measure = (value, style) => (value ? advance(value, style) - gapOf(style) : 0);
   function paintGlyphs(value, style, pixel) {
     let x = 0;
     for (const c of printable(value)) {
@@ -298,60 +300,35 @@ const radio3d = (() => {
       const g = glyph(c, style);
       for (let col = 0; col < g.width; col++)
         for (let row = 0; row < g.height; row++)
-          if (
-            fonts.getUint8(g.start + col * g.stride + (row >> 3)) &
-            (1 << (row % 8))
-          )
-            pixel(x + col, row);
+          if (fonts.getUint8(g.start + col * g.stride + (row >> 3)) & (1 << (row % 8))) pixel(x + col, row);
       x += g.width;
     }
   }
-  function write(value, x, y, style = 0, inverse = false, rowHeight = 0) {
-    x = Math.round(x * unit);
-    y = Math.round(y * unit);
-    const scale = fonts ? 1 : unit;
-    if (rowHeight) {
-      let top = Infinity,
-        bottom = -1;
-      paintGlyphs(value, style, (_, dy) => {
-        top = Math.min(top, dy);
-        bottom = Math.max(bottom, dy);
-      });
-      if (bottom >= top)
-        y += Math.floor((rowHeight * unit - (bottom - top + 1) * scale) / 2) - top * scale;
-    }
-    ctx.fillStyle = inverse ? light : dark;
-    ctx.save();
-    ctx.resetTransform();
-    paintGlyphs(value, style, (dx, dy) => ctx.fillRect(x + dx * scale, y + dy * scale, scale, scale));
-    ctx.restore();
+  // Where a style's capitals sit in its glyph box, as paper.h caps().
+  const capsCache = {};
+  function caps(style) {
+    if (capsCache[style]) return capsCache[style];
+    let top = 255, base = 0;
+    paintGlyphs("H", style, (_, y) => { top = Math.min(top, y); base = Math.max(base, y + 1); });
+    return (capsCache[style] = { top, base });
+  }
+  const capHeight = (style) => caps(style).base - caps(style).top;
+  // Text on a baseline, in dots, centred without x; it steps down a size, then ends in "...".
+  function text(value, baseline, style, x = -1, inkOn = true, room = 0) {
+    if (!fonts) return 0;
+    if (!room) room = x < 0 ? dotsW - 2 * margin : dotsW - margin - x;
+    while (style > S && measure(value, style) > room) style--;
+    value = fit(value, room, style);
+    const w = measure(value, style), left = x < 0 ? Math.floor((dotsW - w) / 2) : x;
+    const top = baseline - caps(style).base;
+    paintGlyphs(value, style, (dx, dy) => dots(left + dx, top + dy, 1, 1, inkOn));
+    return w;
   }
   function fit(value, max, style) {
     value = printable(value);
     if (measure(value, style) <= max) return value;
-    while (value.length && measure(value + "...", style) > max)
-      value = value.slice(0, -1);
+    while (value.length && advance(value + "...", style) > max) value = value.slice(0, -1);
     return value + "...";
-  }
-  function wrap(value, max = contentWidth) {
-    let line = "";
-    const result = [];
-    for (const word of printable(value).split(/\s+/)) {
-      const candidate = line ? line + " " + word : word;
-      if (line && measure(candidate, 0) > max) {
-        result.push(line);
-        line = "";
-      }
-      for (const c of line ? " " + word : word) {
-        if (line && measure(line + c, 0) > max) {
-          result.push(line);
-          line = "";
-        }
-        line += c;
-      }
-    }
-    if (line) result.push(line);
-    return result;
   }
   let cueTimer, gpsTimer;
   let gpsPhase = "off";
@@ -372,155 +349,160 @@ const radio3d = (() => {
     clearTimeout(cueTimer);
     if (window.speechSynthesis?.speaking) window.speechSynthesis.cancel();
   }
-  function announceSelection() {
+  function announceSelection(text) {
     silenceCue();
-    if (!page || !window.speechSynthesis) return;
-    const selected=entries[index];
-    if (!selected) return;
-    const text=selected[0].split(" / ")[0];
-    cueTimer=setTimeout(() => {
-      if (!document.hidden && page && entries[index]?.[0]===selected[0] && state.mode==="Ready") {
-        const line=new SpeechSynthesisUtterance(text);
-        const voice = window.speechSynthesis.getVoices().find(v => v.localService && v.lang.startsWith("en"));
-        if (!voice) return;
-        line.voice=voice; line.lang=voice.lang; line.rate=0.94;
-        window.speechSynthesis.speak(line);
-      }
-    },450);
+    if (!window.speechSynthesis) return;
+    if (text === undefined) {
+      if (!page) return;
+      const selected = entries[index];
+      if (!selected || selected[2] === "None") return;
+      text = selected[0];
+    }
+    const said = text;
+    cueTimer = setTimeout(() => {
+      if (document.hidden || state.mode !== "Ready") return;
+      const now = page ? entries[index]?.[0] : (away || state.target);
+      if (now !== said) return;
+      const voice = window.speechSynthesis.getVoices().find(v => v.localService && v.lang.startsWith("en"));
+      if (!voice) return;
+      const line = new SpeechSynthesisUtterance(said);
+      line.voice = voice; line.lang = voice.lang; line.rate = 0.94;
+      window.speechSynthesis.speak(line);
+    }, 450);
   }
   window.addEventListener("blur",silenceCue);
   document.addEventListener("keydown",silenceCue);
-  function go(name, focus = 0, step = 0) {
+  // The home screen is a ring of five cards, as in paper.h. A person's card is
+  // the firmware's own frame; Messages and Tools are drawn here on the same grid.
+  const ring = ["Ask", "Mom", "Dad", "Messages", "Tools"];
+  const people = ["Ask", "Mom", "Dad"];
+  let away = null; // "Messages" or "Tools" while one of those cards shows.
+  // The dot row (paper.h dotRow()): filled where lit, hollow elsewhere. It
+  // shows the place in the ring, progress and list pages alike.
+  function dotRow(n, lit) {
+    const x0 = Math.floor((dotsW - (n - 1) * dotPitch - dotSize) / 2);
+    for (let i = 0; i < n; i++) blit(lit(i) ? "Dot" : "Ring", x0 + i * dotPitch, dotRowTop);
+  }
+  const place = (at, n = ring.length) => dotRow(n, (i) => i === at);
+  const progress = (done) => dotRow(4, (i) => i < done);
+  // "1 message": the count in a disc, centred on the digits' ink (paper.h countLine()).
+  function countLine(count, one, many) {
+    const number = String(Math.min(count, 99)), words = count === 1 ? one : many;
+    let inkTop = 255, inkBottom = -1;
+    paintGlyphs(number, M, (_, y) => { inkTop = Math.min(inkTop, y); inkBottom = Math.max(inkBottom, y); });
+    const iw = measure(number, M), ih = inkBottom - inkTop + 1, cap = capHeight(M);
+    let d = cap + 8;
+    if ((d - iw) % 2) d++;
+    const gap = 6, x = Math.floor((dotsW - (d + gap + measure(words, M))) / 2), top = slotMid - Math.floor(d / 2);
+    disc(x, top, d);
+    const y0 = top + Math.floor((d - ih) / 2) - inkTop, x0 = x + Math.floor((d - iw) / 2);
+    paintGlyphs(number, M, (dx, dy) => dots(x0 + dx, y0 + dy, 1, 1, false));
+    text(words, top + Math.floor((d - cap) / 2) + cap, M, x + d + gap);
+  }
+  const picture = (name) => blit(name, Math.floor((dotsW - 3 * artW(name)) / 2), pictureTop, 3);
+  const slotGlyph = (name) => {
+    if (name === "Letter") name = "Mail";
+    blit(name, Math.floor((dotsW - 3 * artW(name)) / 2), slotMid - Math.floor((3 * artH(name)) / 2), 3);
+  };
+  function go(name, focus = 0) {
     if (page === "Device") resetGps();
     page = name;
     entries = [];
     index = focus;
-    openingStep = step;
-    listPage = 0;
-    textPage = 0;
     signature = lastFrame = "";
     draw();
     announceSelection();
+    if (name === "Inbox") tell("Up and Down pick a message. Select plays it.");
+    else if (name === "Device") tell("Grown-up tools. Select uses the highlighted row.");
   }
   async function back() {
     if (state.replyTo) await api("back-home");
     go("");
+    tell("Back to the " + (away || state.target) + " card.");
   }
-  // Internal page keys stay stable; children see friendlier names.
-  const pageTitle = (key) => ({ Inbox: "Messages", Outbox: "Sent", Device: "Tools", Message: "Message" })[key] || key;
+  // Up and Down step around the ring. Landing on a person also makes them the target.
+  async function step(dir) {
+    if (state?.mode === "Off") return;
+    window.focusPaper();
+    const at = ring.indexOf(away || state.target);
+    const next = ring[(at + dir + ring.length) % ring.length];
+    if (people.includes(next)) {
+      away = null;
+      await api("target", { who: next });
+    } else {
+      away = next;
+      if (state.replyTo) await api("back-home");
+      tell(next === "Messages" ? "Press Select to see every message." : "Tools are for grown-ups. Press Select to open them.");
+    }
+    lastFrame = "";
+    draw();
+    announceSelection(next);
+  }
+  const pageTitle = (key) => ({ Inbox: "Messages", Device: "Tools" })[key] || key;
   function options() {
-    if (page === "Menu") {
-      const choices = ["Ask", "Mom", "Dad"].map((who) => [
-        who,
-        async () => {
-          await api("target", { who });
-          go("");
-        },
-        who,
-      ]);
+    if (page === "Device") {
+      const rows = [];
+      const failed = state.notes.find((n) => n.dir === "out" && n.state === "failed");
       if (upload && !uploading)
-        choices.unshift(
-          [
-            "Try sending again",
-            async () => {
-              go("");
-              await sendDraft(true);
-            },
-            "Retry",
-          ],
-          [
-            "Delete recording",
-            () => {
-              discardDraft();
-              go("");
-            },
-            "Discard",
-          ],
+        rows.push(
+          ["Try sending again", async () => { go(""); await sendDraft(true); }, "Retry"],
+          ["Delete recording", () => { discardDraft(); go(""); }, "Discard"],
         );
-      return choices.concat([
-        ["Messages", () => go("Inbox"), "Inbox"],
-        ["Sent", () => go("Outbox"), "Outbox"],
-        ["Tools", () => go("Device"), "Device"],
+      else if (failed)
+        rows.push(["Try sending again", async () => { await api("retry", { id: failed.id }); go(""); }, "Retry"]);
+      rows.push([gpsPhase === "searching" ? "Stop looking" : "Where am I?", toggleGps, "None", "locate"]);
+      return rows;
+    }
+    if (page === "Inbox") {
+      const incoming = state.notes.filter((n) => n.dir === "in" && n.state === "delivered");
+      if (!incoming.length) return [["No messages yet", () => {}, "None"]];
+      // The face says who; "new" marks what nobody has heard yet.
+      return incoming.map((n) => [
+        n.who,
+        async () => {
+          // Switch to the sender and start playing before drawing, so the
+          // screen goes straight from the list to them, with no stray card.
+          away = null;
+          page = ""; entries = []; signature = lastFrame = "";
+          if (people.includes(n.who) && n.who !== state.target) await api("target", { who: n.who });
+          await api("listen", { id: n.id });
+          draw();
+        },
+        n.who,
+        n.id,
+        !n.heard,
       ]);
-    }
-    if (page === "Device") return [[gpsPhase === "searching" ? "Stop looking" : "Where am I?", toggleGps, "Device", "locate"]];
-    if (page === "Inbox" || page === "Outbox") {
-      return state.notes
-        .filter((n) => n.dir === (page === "Inbox" ? "in" : "out"))
-        .map((n) => [
-          (n.who) +
-            " / " +
-            (n.body || "Voice message"),
-          () => {
-            detail = n;
-            go("Message");
-          },
-          n.who,
-          n.id,
-        ]);
-    }
-    if (page === "Message") {
-      const note = state.notes.find((n) => n.id === detail.id) || detail;
-      const actions = [];
-      if ((note.dir === "in" || note.localPlayback) && note.state === "delivered")
-        actions.push([
-          "Listen",
-          async () => {
-            await api("listen", { id: note.id });
-            go("");
-          },
-        ]);
-      if (note.state === "failed")
-        actions.push([
-          "Retry",
-          async () => {
-            await api("retry", { id: note.id });
-            go(note.dir === "in" ? "Inbox" : "Outbox");
-          },
-        ]);
-      return actions;
     }
     return [];
   }
-  function infoText(count) {
-    if (page === "Message") {
-      const note = state.notes.find((n) => n.id === detail.id) || detail;
-      const receipt =
-        note.state === "failed"
-          ? "Didn't send. Try again."
-          : note.dir === "out"
-            ? note.state === "delivered"
-              ? note.providerAccepted
-                ? "Sent."
-                : "Delivered."
-              : "Sending soon."
-            : note.state === "delivered"
-              ? "Received."
-              : "Waiting for signal.";
-      return receipt + " " + (note.body || "Voice message");
+  function hints() {
+    const set = (id, text) => { document.querySelector(id).textContent = text; };
+    if (page) {
+      set("#hintTalk", "Go back home.");
+      set("#hintNav", "Move up or down the list.");
+      set("#hintSelect", page === "Inbox" ? "Play the highlighted message." : "Use the highlighted row.");
+    } else if (away) {
+      set("#hintTalk", "Find a face first, then talk.");
+      set("#hintNav", "Step to the next picture.");
+      set("#hintSelect", away === "Messages" ? "Open every message." : "Open the grown-up tools.");
+    } else {
+      set("#hintTalk", "Hold to talk. Let go to send.");
+      set("#hintNav", "Step to the next picture.");
+      set("#hintSelect", "Play or stop a message.");
     }
-    if (page === "Inbox" && count === 0) return "No messages yet";
-    if (page === "Outbox" && count === 0) return "Nothing sent yet";
-    return "";
   }
   function draw() {
     if (typeof state === "undefined" || !state) return;
-    if (!fonts && page) return;
+    if (!fonts && (page || away)) return;
     const on = state.mode !== "Off";
-    if (!on) { resetGps(); page = ""; }
+    if (!on) { resetGps(); page = ""; away = null; }
     if (on) panel.power(true);
     document.body.dataset.menu = page ? "open" : "closed";
-    document.querySelector("#hintTalk").textContent = page
-      ? "Go back home."
-      : "Hold to talk. Let go to send.";
-    document.querySelector("#hintSelect").textContent = page
-      ? "Pick the highlighted picture."
-      : "Play or stop a message.";
-    document.querySelector("#hintNav").textContent = page
-      ? "Move up or down the list."
-      : "Find Mom, Dad or Ask.";
+    document.body.dataset.card = page ? pageTitle(page) : away || state.target;
+    hints();
     const op = !page && on ? handsetActivity() : null;
     if (op) {
+      away = null;
       const segment = op.transfer
         ? Math.min(10, Math.floor((10 * op.done) / op.total))
         : null;
@@ -528,18 +510,17 @@ const radio3d = (() => {
       // Four coarse steps, as on the handset: from a transfer's bytes, or
       // from elapsed time when the op gives a start and a length.
       let steps = null;
-      if (op.transfer) steps = Math.min(4, Math.floor((4 * op.done) / op.total));
+      if (op.transfer) steps = Math.min(4, Math.floor((4 * op.done) / op.total) + 1);
       else if (op.since !== undefined && op.length) {
         const elapsed = performance.now() - op.since;
-        steps = Math.min(4, Math.floor((4 * elapsed) / op.length));
+        steps = Math.min(4, Math.floor((4 * elapsed) / op.length) + 1);
         clearTimeout(stepTimer);
         if (steps < 4) stepTimer = setTimeout(draw, op.length / 4 - (elapsed % (op.length / 4)) + 20);
       }
       const key = JSON.stringify([
         op.title,
         op.caption,
-        Boolean(symbols),
-        Boolean(faces),
+        Boolean(art),
         segment,
         steps,
         state.paper.slice(0, 7200),
@@ -549,32 +530,32 @@ const radio3d = (() => {
       lastFrame = key;
       background();
       // The same structure as every firmware screen: who, their name, and one
-      // state glyph or a progress bar of the same height. No words to read.
+      // state glyph, with four steps on the bottom row. No words to read.
       if (op.portrait) {
-        drawPortrait(op.portrait);
-        const style = measure(op.portrait, 2) <= contentWidth ? 2 : 1;
-        write(op.portrait, (width - measure(op.portrait, style)) / 2, nameY, style);
+        picture(op.portrait);
+        text(op.portrait, nameBase, L);
       }
-      ctx.fillStyle = dark;
-      const picture = op.transfer ? "Mail" : op.picture;
-      if (picture) drawIcon(picture, (width - 48) / 2, slotY, false, 3);
-      if (steps !== null) {
-        // Four 8 x 8 discs under the glyph; unfilled ones keep a 2-unit wall.
-        for (let i = 0; i < 4; i++) {
-          const x = (width - 50) / 2 + 14 * i;
-          ctx.fillStyle = dark;
-          ctx.fillRect(x + 2, stepsY, 4, 8);
-          ctx.fillRect(x, stepsY + 2, 8, 4);
-          ctx.fillRect(x + 1, stepsY + 1, 6, 6);
-          if (i >= steps) {
-            ctx.fillStyle = light;
-            ctx.fillRect(x + 2, stepsY + 2, 4, 4);
-          }
-        }
-      }
-      spoken.textContent = [op.title, value, op.caption]
+      const glyph = op.transfer ? (op.title === "Arriving" ? "Letter" : "Wait") : op.picture;
+      if (glyph) slotGlyph(glyph);
+      if (steps !== null) progress(steps);
+      else if (people.includes(op.portrait)) place(ring.indexOf(op.portrait));
+      spoken.textContent = [op.title, op.caption, steps === null ? "" : "· step " + Math.max(steps, 1) + " of 4"]
         .filter(Boolean)
         .join(" ");
+      panel.submit(frame(), true);
+      return;
+    }
+    if (!page && away && on) {
+      const unread = state.notes.filter((n) => n.dir === "in" && n.state === "delivered" && !n.heard).length;
+      const key = JSON.stringify(["card", away, unread, Boolean(art), Boolean(fonts), state.paper.slice(0, 7200)]);
+      if (key === lastFrame) return;
+      lastFrame = key;
+      background();
+      picture(away);
+      text(away, nameBase, L);
+      if (away === "Messages" && unread) countLine(unread, "message", "messages");
+      place(ring.indexOf(away));
+      spoken.textContent = away + (away === "Messages" && unread ? " · " + unread + (unread === 1 ? " message" : " messages") : "");
       panel.submit(frame());
       return;
     }
@@ -585,123 +566,83 @@ const radio3d = (() => {
       ctx.putImageData(boardFrame(), 0, 0);
       spoken.textContent = on
         ? (state.replyTo ? "Reply to " + state.replyTo : state.target) +
-          ". " +
-          state.mode
+          (state.mode === "Ready" ? "" : " · " + state.mode)
         : "Asleep";
       if (on) panel.submit(frame());
       else panel.power(false, frame());
       return;
     }
-    // Keep the highlighted action stable if a note arrives while the menu is open.
+    // Keep the highlighted row stable if a note arrives while the list is open.
     const keyOf = (row) => row?.[3] ?? row?.[0];
     const focused = keyOf(entries[index]);
     const items = options();
-    const info = infoText(items.length),
-      lines = wrap(info),
-      pageSize = 3;
-    if (lines.length > pageSize)
-      items.unshift([
-        "More text",
-        () => {
-          textPage = (textPage + 1) % Math.ceil(lines.length / pageSize);
-          draw();
-        },
-        "More",
-      ]);
-    const shownLines = lines.slice(
-      textPage * pageSize,
-      (textPage + 1) * pageSize,
-    );
-    const top = page === "Menu" ? 46 : 72;
-    const firstRow = top + shownLines.length * 19 + (shownLines.length ? 4 : 0);
-    const slots = Math.min(page === "Menu" ? 6 : 5, Math.floor((height - 38 - firstRow - 22) / 31) + 1);
-    if (items.length > slots) {
-      const perPage = slots - 1,
-        pages = Math.ceil(items.length / perPage);
-      listPage %= pages;
-      entries = items.slice(listPage * perPage, (listPage + 1) * perPage);
-      entries.push([
-        "More",
-        () => {
-          listPage = (listPage + 1) % pages;
-          entries = [];
-          index = 0;
-          draw();
-        },
-      ]);
-    } else entries = items;
-    entries.push(["Back", back]);
+    // Tools: what Where am I? found sits under it once asked; the memory card
+    // is a thing of its own at the foot of the page.
+    let readings = [], apart = [];
+    if (page === "Device") {
+      readings = gpsPhase === "fixed" ? ["3D fix", "Lat 48.85837", "Lon 2.29448"] :
+        gpsPhase === "searching" ? ["Finding satellites"] : [];
+      apart = ["No memory card"];
+    }
+    // Four rows to a page, as in listB31; the dot row shows the page.
+    entries = items;
     const retained = entries.findIndex((row) => keyOf(row) === focused);
     index = retained >= 0 ? retained : Math.min(index, entries.length - 1);
-    if (openingStep) {
-      index = (index + openingStep + entries.length) % entries.length;
-      openingStep = 0;
-    }
     const sig = JSON.stringify([
       page,
       index,
-      info,
-      textPage,
       gpsPhase,
-      listPage,
-      Boolean(symbols),
-      entries.map((e) => e[0]),
+      Boolean(art),
+      entries.map((e) => [e[0], e[4]]),
       Boolean(fonts),
       state.paper.slice(0, 7200), // First 90 native pixel rows contain the status strip.
     ]);
     if (signature === sig) return;
     signature = sig;
     background();
-    const titleStyle =
-      [2, 1, 0].find((style) => measure(pageTitle(page), style) <= contentWidth) ?? 0;
-    if (page !== "Menu")
-      write(fit(pageTitle(page), contentWidth, titleStyle), inset, 38, titleStyle);
-    let y = top;
-    for (const line of shownLines) {
-      write(line, inset, y);
-      y += 19;
-    }
-    entries.forEach(([label, , symbol = label], i) => {
-      const active = i === index;
-      const row = symbol === "Back" ? height - 34 : firstRow + i * 31;
-      if (active) {
-        ctx.fillStyle = dark;
-        ctx.fillRect(inset, row - 2, contentWidth, 24);
+    // The list layout of paper.h listB31: the title in L, rows of a picture
+    // and a name in M, four to a page. The chosen row is one dark bar with its
+    // face drawn for the dark; an unheard row carries the envelope; readings
+    // sit in S under the last row, and a section set apart under a 1-dot rule.
+    text(pageTitle(page), 49, L, margin);
+    const perPage = 4, rowH = 40, pages = Math.ceil(entries.length / perPage), shown = Math.floor(index / perPage);
+    let y = 58;
+    entries.forEach((e, i) => {
+      if (Math.floor(i / perPage) !== shown) return;
+      const [label, , symbol = label, , fresh] = e;
+      const chosen = i === index;
+      if (chosen) bar(margin - 2, y, dotsW - 2 * margin + 4, rowH, [3, 1, 1]);
+      let x = margin + 4;
+      if (people.includes(symbol)) {
+        if (chosen) blit(symbol + "OnInk", margin + 2, y + 4, 1, false);
+        else blit(symbol, margin + 2, y + 4);
+        x = margin + 40;
       }
-      const left = inset + 3;
-      if (!drawIcon(symbol, left, row + 2, active) && symbol === "Back") {
-        ctx.fillRect(left + 2, row + 9, 13, 3);
-        for (let d = 0; d < 6; d++) {
-          ctx.fillRect(left + 2 + d, row + 9 - d, 3, 2);
-          ctx.fillRect(left + 2 + d, row + 10 + d, 3, 2);
-        }
+      let room = dotsW - margin - 4 - x;
+      if (fresh) {
+        blit("Mail", dotsW - margin - 4 - artW("Mail"), y + Math.floor((rowH - artH("Mail")) / 2), 1, !chosen);
+        room -= artW("Mail") + 6;
       }
-      const room = contentWidth - 27;
-      const style = measure(label, 1) <= room ? 1 : 0;
-      write(fit(label, room, style), inset + 24, row - 2, style, active, 24);
+      text(label, y + Math.floor((rowH + capHeight(M)) / 2), M, x, !chosen, room);
+      y += rowH;
     });
-    let readings = [];
-    if (page === "Device") {
-      readings = gpsPhase === "fixed" ? ["3D fix (demo)", "Lat 48.85837", "Lon 2.29448"] :
-        [gpsPhase === "searching" ? "Finding satellites" : "GPS off"];
-      readings.push("No readable SD");
-      readings.forEach((value, i) => write(fit(value, contentWidth - 3, 1), inset + 3, top + (i + 1) * 31, 1));
+    y += 6;
+    for (const reading of readings) {
+      y += capHeight(S);
+      text(reading, y, S, margin + 4);
+      y += 6;
     }
-    spoken.textContent =
-      (page === "Menu" ? "" : pageTitle(page) + ". ") + (entries[index]?.[0] || info) +
-      (readings.length ? ". " + readings.join(". ") : "");
+    if (apart.length) {
+      const cap = capHeight(S);
+      let base = 246 + 8 - (apart.length - 1) * (cap + 6);
+      dots(margin, base - cap - 7, dotsW - 2 * margin, 1);
+      for (const line of apart) { text(line, base, S, margin + 4); base += cap + 6; }
+    }
+    if (pages > 1) place(shown, pages);
+    const chosenRow = entries[index];
+    spoken.textContent = [pageTitle(page), (chosenRow?.[0] || "") + (chosenRow?.[4] ? ", new" : ""), ...readings]
+      .concat(apart).filter(Boolean).join(" · ");
     panel.submit(frame());
-  }
-  function drawIcon(name, x, y, inverse = false, scale = 1) {
-    const mark = iconNames.indexOf(name);
-    ctx.fillStyle = inverse ? light : dark;
-    if (mark < 0 || !symbols) return false;
-    for (let dy = 0; dy < 16; dy++) {
-      const bits = symbols.getUint16(mark * 32 + dy * 2, true);
-      for (let dx = 0; dx < 16; dx++)
-        if (bits & (0x8000 >>> dx)) ctx.fillRect(x + dx * scale, y + dy * scale, scale, scale);
-    }
-    return true;
   }
   const nativeFrame = ctx.createImageData(ink.width, ink.height);
   let cachedBits;
@@ -725,10 +666,20 @@ const radio3d = (() => {
   }
   function background() {
     ctx.fillStyle = light;
-    ctx.fillRect(0, 0, width, height + 1);
-    ctx.putImageData(boardFrame(), 0, 0, 0, 0, ink.width, 30 * unit);
+    ctx.fillRect(0, 0, width, height);
+    // The status bar is the firmware's own, from its frame.
+    ctx.putImageData(boardFrame(), 0, 0, 0, 0, ink.width, 90);
   }
   function choose(i = index) {
+    if (!page) {
+      if (away === "Messages") {
+        // Nothing to open yet: the card stays, as on the handset.
+        if (!state.notes.some((n) => n.dir === "in" && n.state === "delivered")) tell("No messages yet. They show up here when someone sends one.");
+        else go("Inbox");
+      }
+      else if (away === "Tools") go("Device");
+      return Promise.resolve();
+    }
     if (entries[i])
       return Promise.resolve(entries[i][1]()).catch((e) => tell(e.message));
   }
@@ -737,25 +688,17 @@ const radio3d = (() => {
     index = (index + delta + entries.length) % entries.length;
     draw(); announceSelection();
   }
-  function open(step = 0) {
-    if (page) {
-      return back();
-    }
-    if (state?.mode === "Off") return;
-    window.focusPaper();
-    go(
-      "Menu",
-      upload && !uploading
-        ? 0
-        : Math.max(0, ["Ask", "Mom", "Dad"].indexOf(state.target)),
-      step,
-    );
+  // Talk from a list always goes home, to the card the list was opened from.
+  function open() {
+    if (page) return back();
   }
   document.body.dataset.model = "ready";
   return {
     screen: draw,
     open,
+    step,
     menu: () => Boolean(page),
+    away: () => Boolean(!page && away),
     next,
     select: choose,
     motion(key, down) {

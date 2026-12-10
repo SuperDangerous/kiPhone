@@ -25,6 +25,8 @@ struct ScreenState {
   int16_t clock; // Local minutes since midnight, or -1 before the network has told us.
   uint8_t gps;   // 2 once the GPS has a fix.
   int8_t progress; // Filled steps of four while talking or playing, else -1.
+  int8_t card; // B31: which card of the home ring is showing, or -1 on a list.
+  uint8_t fresh; // B31: unheard messages for this card (its person, or all of them on Messages).
   char notice[26];
   char sender[12];
   pocket::MenuFrame menu;
@@ -78,7 +80,7 @@ inline void paperTask(void *) {
                                               state.clock, state.gps);
       else image.draw(state.handset, state.link, state.queued, state.unread,
                  state.notice, state.sender, state.signalBars, state.batteryBars, state.replying,
-                 state.clock, state.gps, state.progress);
+                 state.clock, state.gps, state.progress, state.card, state.fresh);
       ep.fillScreen(GxEPD_WHITE);
       ep.drawBitmap(0, 0, image.bits, image.width, image.height, GxEPD_BLACK);
 #if defined(KIPHONE_PANEL_266) || defined(KIPHONE_B31)

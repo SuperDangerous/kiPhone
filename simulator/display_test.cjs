@@ -123,7 +123,7 @@ fs.mkdirSync(out, { recursive: true });
       await page.waitForFunction(() => document.body.dataset.menu === "closed");
       assert.equal(
         await page.locator("#spokenScreen").textContent(),
-        "Ask. Ready",
+        "Ask",
       );
       await openMenu(page);
       await highlight(page, "Back");
@@ -136,7 +136,7 @@ fs.mkdirSync(out, { recursive: true });
       await page.keyboard.press("Enter");
       assert.equal(
         await page.locator("#spokenScreen").textContent(),
-        "Ask. Ready",
+        "Ask",
       );
       await choose(page, "Dad");
       await page.click("#screenHit");

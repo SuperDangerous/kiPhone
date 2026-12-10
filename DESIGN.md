@@ -63,29 +63,90 @@ The person holding kiPhone is a child. The person reading the website is usually
 
 The child holding kiPhone may not read yet. Every screen follows one structure, and grown-ups teach the keys, so the screen carries no instructions.
 
-| Zone | Rows (layout units) | Holds |
-| --- | --- | --- |
-| Status bar | 11 to 23 | Time · message envelope, GPS, signal, battery |
-| Subject | 54 to 150 | Dad, Mom or Ask as a 32 × 32 picture at three dots per pixel |
-| Name | 160 | The subject's name |
-| State slot | 200 to 236 | One 16 × 12 glyph at three dots per pixel, or nothing |
-| Steps | 248 to 256 | Four 8 × 8 rings that fill one at a time while talking, playing or sending |
+### The dot grid
 
-- Every status mark is exactly 12 units tall on the same baseline and drawn with 2-unit strokes. The time and the word GPS use the status bar's own 7 × 12 type with the same stroke, so letters and icons match. Marks sit 6 units apart.
-- State glyphs are drawn with 2-pixel strokes on a 16 × 12 grid and share one drawing between both sizes, so the line weight is always a sixth of the height: the envelope in the status bar is the envelope in the state slot.
-- Progress suits e-ink: every change is a slow refresh, so progress moves in four coarse steps (rings that fill), each a partial refresh, never a smooth bar, spinner or animation. Recording counts its 30 seconds; playback and sending count their bytes.
-- State glyphs: envelope (new message), microphone (talking), speaker (playing), hourglass (waiting), check (delivered). One at a time.
-- No arrows, key hints, badges or sentences. Faults meant for grown-ups ("Memory full. Ask a grown-up") are the only words, set in the state slot.
-- Keep everything inside the panel's 10-unit clear border.
-- Firmware ([paper.h](firmware/include/paper.h)) is the source. The simulator and bench draw activity screens in [paper.js](site/simulator/paper.js) on the same grid with the same glyphs (`menu-icons.bin`, `family-faces.bin`).
+Everything on the panel is made of **dots**: squares of 3 × 3 panel pixels, a 160 × 266 dot screen. Pictures, glyphs, type, bars and discs all land on this grid, at a whole number of dots per art pixel. Nothing is anti-aliased, thresholded from a curve or scaled by a fraction, so nothing aliases or skews.
+
+- **Margin:** 10 dots on every side.
+- **Spacing scale:** 2, 4, 6, 10 and 16 dots. Every gap is one of these.
+- **Strokes:** pictures use 3-pixel strokes at 3 dots per pixel; glyphs use 2-pixel strokes; status marks and small type use 2-dot stems.
+
+| Zone | Dots | Holds |
+| --- | --- | --- |
+| Status bar | rows 10 to 19 | Time, then envelope, GPS, signal, battery |
+| Picture | rows 36 to 132 | Ask, Mom, Dad, Messages or Tools: 32 × 32 pixel art at 3 dots per pixel |
+| Name | baseline 166 | The card's name, in L |
+| Slot | centred on row 206 | One state glyph, the count line, a fault, or nothing |
+| Dot row | rows 246 to 254 | Where you are, or how far along |
+
+### Pictures and glyphs
+
+- The pictures are pixel art in [firmware/art/pictures.txt](firmware/art/pictures.txt), one character per dot. `python3 firmware/art/generate.py` bakes them into `firmware/include/b31_art.h`. Mom has a bob and a bun; Dad has glasses; Ask is a speech bubble. Messages is two envelopes; Tools is a spanner on the diagonal, open jaw at the top and ring at the bottom, symmetric about its own axis. The sleep screen's moon is a crescent, symmetric about its diagonal.
+- Lists show the same 32 × 32 drawings at one dot per pixel, so a face means the same thing everywhere.
+- **State glyphs**, 16 × 16 at 3 dots per pixel: microphone (talking), speaker (playing), hourglass (waiting), check (delivered), letter (arriving). They are mirror-symmetric where the object is, with straight or 45-degree edges. One at a time, in the slot.
+- The letter in the slot and the envelope in the status bar are the same drawing.
+
+### Type
+
+One typeface, DejaVu Sans Bold, rendered by FreeType's own one-bit hinting at dot size and drawn 3 × 3, in three sizes. `python3 firmware/fonts/generate.py --b31` bakes them.
+
+| Size | Dots | Used for |
+| --- | --- | --- |
+| L | 24 px em, 18-dot capitals | Card names and list titles |
+| M | 17 px em, 13-dot capitals | List rows and the count line |
+| S | 12 px em, 9-dot capitals | Status bar, readings and faults for grown-ups |
+
+Every letter is followed by the same gap of empty dots (1 in S, 2 in M and L), so spacing stays even at small sizes. A title is always at least as large as the rows under it.
+
+### The dot row
+
+One indicator for everything that has a position: a row of 8-dot pixel discs, 14 dots apart, on the bottom row of every screen. **Filled means here or done; hollow means not here or not yet.**
+
+- On a card: five dots, one per card in the ring of Ask, Mom, Dad, Messages and Tools. The current card's dot is filled. Up and Down step around the ring, one card per press.
+- While talking, playing, sending or receiving: four dots fill one at a time. Every change is a slow refresh, so progress moves in four coarse steps, never a smooth bar, spinner or animation.
+- On a list longer than one page: one dot per page.
+
+### Count line
+
+A card with something unheard says so in the slot: the number in a filled disc, then "message", "messages" or, on Ask, "answer", in M. The disc is the M capital height plus 8 dots, with the same odd or even width as the digits, so the digits' own ink sits exactly in the middle. The status bar's envelope says that something waits somewhere.
+
+### Lists
+
+Messages and Tools open as lists: the title in L at the left margin, then rows 40 dots tall, four to a page. Each row has a 32-dot picture with 4 dots of space around it, then the name in M, centred on the row.
+
+- The chosen row is one dark bar with pixel-rounded corners, and everything on it is drawn in paper: the name, the envelope and the picture, 4 dots in from the bar's left, top and bottom edges.
+- A face on the bar is not simply inverted, which would give it dark skin and white hair. It is drawn for the dark: skin and the inside of the bubble in paper, the drawing's own lines in ink, and a 1-dot paper outline around the whole figure. `firmware/art/generate.py` makes these from the ordinary pictures (`AskOnInk`, `MomOnInk`, `DadOnInk`).
+- A row nobody has heard carries the status bar's envelope at its right end.
+- Readings answer the row above them and sit directly under it in S, 6 dots below the bar: on Tools, what Where am I? found, once it has been asked. They cannot be chosen.
+- Something unrelated to the rows sits apart at the foot of the page, under a 1-dot rule, its baseline on the dot row's bottom edge: on Tools, the memory card ("Memory card 2.0 GB" or "No memory card").
+- There is no Back row: Talk always goes home.
+
+### Status bar
+
+The time on the left; envelope, GPS, signal and battery on the right. Every mark is 9 dots tall, the S capital height, on one baseline, with 2-dot strokes and 4-dot gaps.
+
+### Everything else
+
+- Select plays a person's newest message, or opens Messages or Tools. Talk talks on a person's card, does nothing on Messages or Tools, and always goes home from a list.
+- Each card and row speaks its name as you land on it (the cues in `firmware/data/cues`), for children who can't read yet.
+- No arrows or key hints. The only words are names, the count and faults meant for grown-ups ("Memory full. Ask a grown-up"), set in the slot in S.
+- Firmware ([paper.h](firmware/include/paper.h)) is the source. The simulator and bench draw activity screens in [paper.js](site/simulator/paper.js) on the same grid with the same art and type (`eink-art.bin`, `paper-font.bin`, exported by `simulator/export_display.py`). [tools/eink/mock.py](tools/eink/mock.py) draws every state on one sheet for design review.
 
 ## Imagery
 
-- The hero handset stands directly on the paper, cut out of its studio backdrop with a soft shadow. Its screen shows the firmware's New message frame, painted on with `python3 tools/brand/paint-screen.py`. Rebuild the cut-out with `python3 tools/brand/cut-hero.py`, then the social card with `node tools/brand/render-og.cjs`.
+- The hero handset stands directly on the paper, cut out of its studio backdrop with a soft shadow. Its screen shows the firmware's New message frame, painted on with `python3 tools/brand/paint-screen.py`. Rebuild the cut-out with `python3 tools/brand/cut-hero.py`, then the social card with `node tools/brand/render-og.cjs`. Put the same frame on the 3D model's screen with `python3 tools/brand/screen-texture.py`.
 - Other product renders and CAD views sit on `--paper-2` or a pale grey-green plate.
-- The component pictures in [site/assets/parts](site/assets/parts/) are rendered from [the assembly](site/assets/handset.glb) with one camera angle and lighting. To rebuild them after a CAD change, run `npm ci` and `npm run parts` in [tools/viewer](tools/viewer/).
-- E-paper frames from [site/simulator/frames](site/simulator/frames/) render with `image-rendering: pixelated` inside a thin shell-colored bezel.
+- Bought parts in [site/assets/parts](site/assets/parts/) are real photos, cut out onto a clear background at 640 × 480 with no plate behind them. Only use a photo whose licence allows reuse, and record its source and licence in [CREDITS.md](site/assets/parts/CREDITS.md). If there is no such photo of the exact part, a photo of the same kind of part is fine, as long as CREDITS.md says so.
+- Printed parts, and bought parts still waiting for a photo, are rendered from [the assembly](site/assets/handset.glb) with one camera angle and lighting. To rebuild them after a CAD change, run `npm ci` and `npm run parts` in [tools/viewer](tools/viewer/). Files listed in CREDITS.md are skipped.
+- A live e-paper screen (the simulator, the bench and the How it works story) is shown at a whole number of device pixels per dot, so every dot is the same size. [site.js](site/assets/site.js) sizes the handset drawing from the screen: it picks the largest width of 160 × k device pixels that fits, puts the screen's corner on a device pixel and scales the 480 × 800 frame with a transform and `image-rendering: pixelated`. On a 1x display that means 160 or 320 CSS pixels. Never size a live screen in percentages: layout rounds to 1/64 px and drops a row.
+- Screens baked into a photo or render (the hero, the social card, the 3D model) are scaled smoothly with the picture around them.
 
 ## Motion
 
-Elements fade up 18 px once as they enter the viewport. Buttons nudge their arrow on hover. Everything respects `prefers-reduced-motion`.
+Motion on the site follows the panel: discrete, calm and tied to what the reader does.
+
+- **The story.** "How it works" pins a front view of the handset beside its side keys. Each beat lists firmware frames from `site/simulator/frames`, and the reader's scroll position inside a beat picks the frame, so scrolling drives the handset. A new frame arrives in three hard steps like the panel's partial refresh, and a new beat cleans with one dark flash like a full refresh. A ring marks the key being pressed, and four rings count the beats, the same mark the handset uses for progress.
+- **The shelf.** On wide, tall screens "Every part is a lesson" stays pinned while its cards slide sideways, with a mono counter and a thin ink bar. Small screens keep the plain list.
+- **The hero and the model.** Where scroll timelines are supported, the hero handset lifts and turns away as the page starts to move. The 3D model turns slowly on its turntable as the dark section passes, until the reader takes hold of it.
+- Section titles rise out of their own baseline once; other elements fade up 18 px once. Buttons nudge their arrow on hover.
+- Everything respects `prefers-reduced-motion`: frames swap without the refresh, the shelf stays a grid and nothing turns on its own.

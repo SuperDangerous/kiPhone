@@ -1,4 +1,4 @@
-<p align="center"><img src="site/assets/handset.webp" width="520" alt="The kiPhone handset: a blue phone with an e-paper screen showing Mom's face with a new-message envelope, and four keys on its side"></p>
+<p align="center"><img src="site/assets/handset.webp" width="520" alt="The kiPhone handset: a blue phone with an e-paper screen showing Mom's picture and “1 message”, and four keys on its side"></p>
 
 <h1 align="center"><img src="site/assets/brand/logo.svg" height="56" alt="kiPhone"></h1>
 
@@ -15,15 +15,15 @@ kiPhone is two things in equal measure:
 
 ## How a child uses it
 
-The handset has an e-paper screen and four keys on its side. Each person is a picture.
+The handset has an e-paper screen and four keys on its side. Each person is a picture, and the home screen is a ring of five picture cards: **Ask**, **Mom**, **Dad**, **Messages** and **Tools**. Marks at the bottom of the screen show which card you are on.
 
-| Key | At home | In the menu |
+| Key | On a card | In a list (Messages or Tools) |
 | --- | --- | --- |
-| **Up / Down** | Show the pictures: Mom, Dad, Ask and the message boxes | Move through the pictures |
-| **Talk** (orange) | Hold and speak. Let go to send. | Go back home |
-| **Select** | Play or stop a message | Pick the highlighted picture |
+| **Up / Down** | Step to the next or previous card | Move through the list |
+| **Talk** (orange) | Hold and speak to the person on screen. Let go to send. | Go back home |
+| **Select** | Play or stop their newest message, or open Messages or Tools | Play the message, or use the row |
 
-When a message arrives, the phone taps once and the screen says **New reply**. After listening, holding Talk answers that person.
+When a message arrives, the phone taps once and the person's card says "1 message" under their picture. After listening, holding Talk answers that person.
 
 **Ask** is a separate conversation for questions. The relay sends the spoken question to an AI with instructions to answer in one or two short sentences suitable for a young child. Those instructions live on the relay you run, so you decide what is appropriate for your child. Messages to family never go to the AI.
 
@@ -58,7 +58,7 @@ When a message arrives, the phone taps once and the screen says **New reply**. A
 | Voice notes to and from Mom and Dad | Friends as contacts |
 | Parent text replies, read aloud on the handset | Text shown on the screen |
 | Ask, with answers for a young child | Location attached to a message |
-| GPS fix on demand from the Device menu | A hosted relay for families who don't run their own |
+| GPS fix on demand from the Tools card | A hosted relay for families who don't run their own |
 
 The CAD assembly passes 2,016 pairwise interference checks and 273 sampled opening poses, and the firmware and voice flows have software tests. A populated handset still needs to confirm panel orientation, switch voltages under LTE load, battery fit, acoustics and end-to-end carrier delivery. If you build one, please share what you find.
 

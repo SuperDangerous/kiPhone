@@ -133,16 +133,16 @@ function handsetActivity() {
     caption: direction + " " + who,
     portrait: who,
   });
-  if (uploading) return { ...addressed("Sending", "To", upload?.who || state.target), picture: "Mail" };
+  if (uploading) return { ...addressed("Sending", "to", upload?.who || state.target), picture: "Wait" };
   if (upload) return { title: "Not sent yet", caption: "Saved on kiPhone", portrait: upload.who, picture: "Wait" };
   if (state.mode === "Recording")
-    return { ...addressed("Talking", "To", state.captureWho || capture?.who || state.target), picture: "Mic",
+    return { ...addressed("Talking", "to", state.captureWho || capture?.who || state.target), picture: "Mic",
       ...(capture?.pressedAt !== undefined ? { since: capture.pressedAt, length: 30000 } : {}) };
   if (state.playing)
     return {
       ...addressed(
         "Playing",
-        "From",
+        "from",
         state.notes.find((n) => n.id === state.playing)?.who || "family",
       ),
       picture: "Speaker",
@@ -165,16 +165,16 @@ function handsetActivity() {
     a.total > 0
   ) {
     return {
-      ...addressed(arriving ? "Arriving" : "Sending", arriving ? "From" : "To", who),
+      ...addressed(arriving ? "Arriving" : "Sending", arriving ? "from" : "to", who),
       transfer: true,
       done: a.done,
       total: a.total,
     };
   }
-  if (arriving) return { ...addressed("New message", "From", who), picture: "Mail" };
+  if (arriving) return { ...addressed("New message", "from", who), picture: "Letter" };
   if (who === "Ask" && ["Thinking", "Making reply"].includes(a.stage))
-    return { title: "Thinking", caption: "About your question", portrait: "Ask", picture: "Wait" };
-  return { ...addressed("Sending", "To", who), picture: "Wait" };
+    return { title: "Thinking", caption: "about your question", portrait: "Ask", picture: "Wait" };
+  return { ...addressed("Sending", "to", who), picture: "Wait" };
 }
 function childPanel(v) {
   const sourced = v.notes.find(n=>n.source);
@@ -253,8 +253,7 @@ function childPanel(v) {
   } else if (sent?.state === "failed" || reply?.state === "failed") {
     forgetSubmission();
     tell(
-      (reply?.reason || sent.reason || "Message saved.") +
-        " Open the message to retry.",
+      reply?.reason || sent.reason || "Message saved. Try again from Tools.",
     );
   }
 }
@@ -435,8 +434,8 @@ async function begin(text = "") {
     childPanel(s);
     tell(
       op.who === "Ask"
-        ? "Ready for your question."
-        : "Recording for " + op.who,
+        ? "Listening. Ask your question, then let go."
+        : "Listening. Let go to send to " + op.who + ".",
     );
     op.timer = setTimeout(() => finish(false), 30000);
   } catch (e) {
@@ -511,7 +510,7 @@ function navigate(key) {
   navQueue = navQueue.then(async () => {
     if (generation !== keyGeneration || !state || state.mode === "Off" || capture) return;
     if (key === "select") {
-      if (radio3d.menu()) await radio3d.select();
+      if (radio3d.menu() || radio3d.away()) await radio3d.select();
       else await api("select-play");
       return;
     }
@@ -519,7 +518,7 @@ function navigate(key) {
     if (radio3d.menu()) radio3d.next(direction);
     else {
       if (state.playing) await api("stop-playback", {id:state.playing});
-      if (generation === keyGeneration) radio3d.open(direction);
+      if (generation === keyGeneration) await radio3d.step(direction);
     }
   }).catch(error => tell(error.message)).finally(() => { navPending--; });
 }
@@ -539,6 +538,7 @@ document.addEventListener("keydown", event => {
   }
   if (key === "talk") {
     if (radio3d.menu()) radio3d.open();
+    else if (radio3d.away()) tell("Talk works on a face. Press Up or Down to find Mom, Dad or Ask.");
     else if (!navPending) begin($("script").value.trim());
   } else if (!ignoreNavigation) {
     // Match the ladder's stable press. A held key advances exactly once.

@@ -28,6 +28,7 @@ sources = [
     src / "include/menu_icons.h",
     src / "include/ink_type.h",
     src / "include/ink_font_b31.h",
+    src / "include/b31_art.h",
     src / "include/cellular.h",
 ]
 tag = hashlib.sha256(b"h707_b31:" + b"".join(p.read_bytes() for p in sources)).hexdigest()[:14]
@@ -59,7 +60,7 @@ core.radio_paper.argtypes = [
     ctypes.c_int,
     ctypes.c_char_p,
     ctypes.c_char_p,
-    ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int,
+    ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int,
 ]
 
 
@@ -72,6 +73,7 @@ def clock_minutes():
 core.radio_menu_icons.restype = ctypes.POINTER(ctypes.c_uint16)
 core.radio_family_faces.restype = ctypes.POINTER(ctypes.c_uint32)
 core.radio_ink_font.restype = ctypes.POINTER(ctypes.c_uint8)
+core.radio_ink_art.restype = ctypes.POINTER(ctypes.c_uint8)
 core.radio_net_name.restype = ctypes.c_char_p
 lock = threading.RLock()
 db = sqlite3.connect(DATA / "radio.sqlite", check_same_thread=False)
@@ -191,6 +193,11 @@ def current_activity(online):
     return current
 
 
+# Only faults reach the e-ink screen in words (for grown-ups). Everything
+# else is said by a picture there and in words on the bench caption.
+FAULTS = {"That took too long. Try again"}
+
+
 def status(msg, seconds=2.2):
     global notice, until
     notice, until = msg, time.monotonic() + seconds
@@ -252,10 +259,15 @@ def public():
     source = (
         ("Answer" if sender[0] == "Ask" else "From " + sender[0]) if sender else ""
     ).encode()
+    # The card says in words how many are waiting from the person it shows.
+    fresh = db.execute(
+        "select count(*) from notes where dir='in' and state='delivered' and heard=0 and who=?",
+        (reply or TARGETS[core.radio_target()],)
+    ).fetchone()[0]
     battery = int(setting("battery_bars", "3"))
     bars = (1 if coverage == "weak" else 4) if network() in (2, 5) else 0
     bits = ctypes.string_at(
-        core.radio_paper(network(), queued, unread, msg.encode(), source, bars, battery, TARGETS.index(reply) if reply in family.CONTACTS else -1, clock_minutes(), 0, -1), core.radio_paper_bytes()
+        core.radio_paper(network(), queued, unread, (msg if msg in FAULTS else "").encode(), source, bars, battery, TARGETS.index(reply) if reply in family.CONTACTS else -1, clock_minutes(), 0, -1, -1, fresh), core.radio_paper_bytes()
     )
     if core.radio_mode() == 0:
         retained = setting("retained_screen", "")
@@ -583,7 +595,7 @@ def jobs(ask_worker=False, board=False):
                         if isinstance(exc, ValueError) and str(exc) == "No speech recognized"
                         else "The local speech model is missing. Ask a grown-up to check kiPhone."
                         if isinstance(exc, RuntimeError) and str(exc) == "Local speech model unavailable"
-                        else "Your note is saved. Ask a grown-up to check the connection, then tap Retry.",
+                        else "Your note is saved. It sends again once the connection is back.",
                         row["id"],
                     ),
                 )
@@ -653,6 +665,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, ctypes.string_at(core.radio_menu_icons(), core.radio_menu_icons_bytes()), "application/octet-stream")
         if path == "/family-faces.bin":
             return self.send(200, ctypes.string_at(core.radio_family_faces(), core.radio_family_faces_bytes()), "application/octet-stream")
+        if path == "/eink-art.bin":
+            return self.send(200, ctypes.string_at(core.radio_ink_art(), core.radio_ink_art_bytes()), "application/octet-stream")
         if path == "/paper-font.bin":
             return self.send(200, ctypes.string_at(core.radio_ink_font(), core.radio_ink_font_bytes()), "application/octet-stream")
         if path == "/api/health":

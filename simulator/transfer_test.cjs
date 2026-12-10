@@ -34,10 +34,10 @@ if (!url || !fixture)
     await p.selectOption("#coverage", "lost");
     await p.selectOption("#bandwidth", "64");
     await p.locator("#bandwidth").blur();
-    // A transfer in progress reads "Sending 40% To Dad"; plain "Sending" comes before the first bytes move.
+    // A transfer in progress reads "Sending to Dad · step 2 of 4"; plain "Sending" comes before the first bytes move.
     const onTransfer = () =>
       p.waitForFunction(() =>
-        /^Sending \d+%/.test(document.querySelector("#spokenScreen").textContent),
+        /^Sending to \w+ · step \d of 4/.test(document.querySelector("#spokenScreen").textContent),
       );
     const onScreen = (label) =>
       p.waitForFunction(
@@ -61,9 +61,9 @@ if (!url || !fixture)
     await p.keyboard.down("t");
     await onScreen("Talking");
     assert.equal(await hasSegments(), true); // Talking counts down in four steps too.
-    assert.equal(
+    assert.match(
       await p.locator("#spokenScreen").textContent(),
-      "Talking To Dad",
+      /^Talking to Dad( · step \d of 4)?$/,
     );
     await p.waitForTimeout(4700);
     await p.keyboard.up("t");
@@ -79,7 +79,7 @@ if (!url || !fixture)
     await p.selectOption("#coverage", "good");
     await onTransfer();
     assert.equal(await hasSegments(), true);
-    assert.match(await p.locator("#spokenScreen").textContent(), /To Dad$/);
+    assert.match(await p.locator("#spokenScreen").textContent(), /to Dad$/);
     const a = (await snapshot()).activity,
       started = performance.now();
     await p.waitForTimeout(2200);
@@ -134,7 +134,7 @@ if (!url || !fixture)
     await p.fill("#script", "Why does the moon shine?");
     await p.locator("#script").blur();
     await p.keyboard.down("t");
-    await onScreen("Talking To Mom");
+    await onScreen("Talking to Mom");
     await p.waitForTimeout(450);
     await p.keyboard.up("t");
     await p.waitForFunction(async () =>

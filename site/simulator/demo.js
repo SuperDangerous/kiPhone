@@ -26,7 +26,9 @@ function redraw() {
   updateInboxHaptics(state, state.mode === "Ready" && !capture && !playback && !held.has("talk"));
   const who = state.replyTo || state.target;
   const unread = state.notes.filter(n => n.dir === "in" && !n.heard);
-  const variant = state.replyTo ? "reply" : unread.some(n => n.who === who) ? "unheard" : unread.length ? "envelope" : "home";
+  // The card says in words how many wait from this person: one, or more than one.
+  const waiting = unread.filter(n => n.who === who).length;
+  const variant = state.replyTo ? "reply" : waiting > 1 ? "unheard-2" : waiting ? "unheard" : unread.length ? "envelope" : "home";
   state.paper = frames.get(who.toLowerCase() + "-" + variant);
   radio3d.screen();
 }
@@ -74,16 +76,19 @@ function stopPlayback(finished = false) {
   redraw();
 }
 function play(note) {
-  if (!note) { tell("Nothing to play yet. Hold Talk to send a note first."); return; }
+  if (!note) { tell(state.target === "Ask" ? "Nothing to play yet. Hold Talk to ask a question." : "Nothing to play yet. Hold Talk to send a note first."); return; }
   stopPlayback();
   const op = {note}; playback = op;
+  if (note.dir === "in") note.heard = true; // "New message" goes as soon as it plays.
   const done = () => { if (op === playback) stopPlayback(true); };
   state.mode = "Playing";
-  activity = {title:"Playing", caption:(note.dir === "in" ? "From " : "To ") + note.who, portrait:note.who, picture:"Speaker"};
+  const length = note.audioURL ? 0 : Math.max(2200, note.body.length * 52);
+  activity = {title:"Playing", caption:(note.dir === "in" ? "from " : "to ") + note.who, portrait:note.who, picture:"Speaker", since:performance.now(), length:length || 10000};
   tell(note.body);
   redraw();
   if (note.audioURL) {
     op.audio = new Audio(note.audioURL);
+    op.audio.onloadedmetadata = () => { if (op === playback && isFinite(op.audio.duration)) { activity.length = op.audio.duration * 1000; activity.since = performance.now() - op.audio.currentTime * 1000; redraw(); } };
     op.audio.onended = done;
     op.audio.onerror = () => { tell("That message would not play."); stopPlayback(); };
     op.audio.play().catch(() => { if (op === playback) { stopPlayback(); tell("Press Select to try again."); } });
@@ -115,24 +120,35 @@ async function deliver(op, audio) {
   const txn = {bytes, done:0}; transfer = txn;
   const start = performance.now();
   state.mode = "Ready"; state.replyTo = "";
+  // Straight from talking to sending: no home frame in between costs a refresh.
+  activity = {title:"Sending", caption:"to " + who, portrait:who, transfer:true, done:0, total:bytes};
+  redraw();
   do {
     await wait(100);
     if (transfer !== txn) return;
-    txn.done = Math.min(bytes, Math.round((performance.now()-start) * bytes / Math.max(1200, bytes / 8)));
-    activity = {title:"Sending", caption:"To " + who, portrait:who, transfer:true, done:txn.done, total:bytes};
-    tell("Sending · " + Math.ceil(txn.done/1024) + " / " + Math.ceil(bytes/1024) + " KiB");
+    txn.done = Math.min(bytes, Math.round((performance.now()-start) * bytes / Math.max(2400, bytes / 8)));
+    activity = {title:"Sending", caption:"to " + who, portrait:who, transfer:true, done:txn.done, total:bytes};
+    tell("Sending to " + who + "…");
     redraw();
   } while (txn.done < bytes);
+  await wait(650); // Let the last ring land before the tick.
+  if (transfer !== txn) return;
   note("out", who, body, audio ? URL.createObjectURL(audio) : null);
-  activity = {title:who === "Ask" ? "Thinking" : "Delivered", caption:who === "Ask" ? "About your question" : "To " + who, portrait:who, picture:who === "Ask" ? "Wait" : "Check"};
+  activity = {title:who === "Ask" ? "Thinking" : "Delivered", caption:who === "Ask" ? "about your question" : "to " + who, portrait:who, picture:who === "Ask" ? "Wait" : "Check"};
   tell(who === "Ask" ? body : "Sent! A reply is on its way.");
   redraw();
-  await wait(500);
+  // Hold the tick (or Ask's hourglass) long enough to see on paper.
+  await wait(2500);
   if (transfer !== txn) return;
   transfer = null; activity = null;
+  // Ask's answer follows the hourglass directly; family go home and wait.
+  if (who !== "Ask" || state.target !== "Ask" || radio3d.menu()) redraw();
+  // Family take a moment to answer. Ask is still thinking, so it answers sooner.
+  if (who !== "Ask") await wait(5000 + Math.random() * 3000);
+  if (!state) return;
   const incoming = note("in", who, who === "Ask" ? op.answer : family[who][1]);
   if (who === "Ask" && state.target === "Ask" && !radio3d.menu()) play(incoming);
-  else { tell(who + " replied. Press Select to listen."); redraw(); }
+  else { tell(who + " replied. " + (state.target === who && !radio3d.away() && !radio3d.menu() ? "Press Select to listen." : "Find " + who + ", then press Select.")); redraw(); }
 }
 async function startCapture() {
   if (capture || transfer) return;
@@ -165,8 +181,8 @@ async function startCapture() {
   op.start = performance.now();
   op.timer = setTimeout(() => releaseCapture(false), 30000);
   state.mode = "Recording";
-  activity = {title:"Talking", caption:"To " + who, portrait:who, picture:"Mic", since:performance.now(), length:30000};
-  tell(op.recorder ? "Listening… Let go of Talk to send." : "Sample · “" + (op.question || family[who][0]) + "”");
+  activity = {title:"Talking", caption:"to " + who, portrait:who, picture:"Mic", since:performance.now(), length:30000};
+  tell(op.recorder ? "Listening… Let go of Talk to send." : "Pretend you said: “" + (op.question || family[who][0]) + "”");
   redraw();
 }
 async function releaseCapture(cancel = false) {
@@ -188,13 +204,14 @@ function press(key) {
   if (!state || held.has(key) || held.size) return;
   held.add(key); radio3d.motion(key,true);
   if (key === "talk") {
-    if (radio3d.menu()) { radio3d.open(); tell("Back home."); }
+    if (radio3d.menu()) radio3d.open();
+    else if (radio3d.away()) tell("Talk works on a face. Press Up or Down to find Mom, Dad or Ask.");
     else startCapture();
     return;
   }
   if (capture || transfer) return;
   if (key === "select") {
-    if (radio3d.menu()) radio3d.select();
+    if (radio3d.menu() || radio3d.away()) radio3d.select();
     else if (playback) stopPlayback();
     else {
       const incoming = state.notes.filter(n => n.dir === "in" && n.who === (state.replyTo || state.target));
@@ -205,7 +222,7 @@ function press(key) {
   stopPlayback();
   const dir = key === "up" ? -1 : 1;
   if (radio3d.menu()) radio3d.next(dir);
-  else radio3d.open(dir);
+  else radio3d.step(dir);
 }
 function release(key, cancel = false) {
   if (!held.delete(key)) return;
@@ -254,7 +271,7 @@ window.addEventListener("pagehide",() => { suspend(); transfer=null; });
 question.onchange = () => tell("Sample · “" + questions[question.value][0] + "”");
 (async () => {
   const tags = ["ask", "mom", "dad"].flatMap(who =>
-    (who === "ask" ? ["home","unheard","envelope"] : ["home","unheard","envelope","reply"]).map(v => who + "-" + v));
+    (who === "ask" ? ["home","unheard","unheard-2","envelope"] : ["home","unheard","unheard-2","envelope","reply"]).map(v => who + "-" + v));
   try {
     await Promise.all(tags.map(loadFrame));
     state = {target:"Ask", replyTo:"", mode:"Ready", notes:[]};

@@ -79,9 +79,9 @@ main {
 }
 #screenHit canvas {
   display: block;
+  image-rendering: pixelated;
   width: 100%;
   height: 100%;
-  image-rendering: pixelated;
 }
 .viewbar,
 .viewtabs {
@@ -293,3 +293,9 @@ main {
 .settings select, .settings input { font: 1rem "Instrument Sans", "Helvetica Neue", system-ui, sans-serif; color: var(--ink); }
 .settings button#power, .settings #providerRetry { background: transparent; color: var(--ink); border-color: var(--line-2); }
 .settings button#power:hover, .settings #providerRetry:hover { background: var(--paper-2); }
+.keymap div { grid-template-columns: 150px 1fr; }
+.keymap kbd + kbd { margin-left: 4px; }
+.kname { margin-left: 6px; font: 500 12px var(--mono); color: var(--ink-3); }
+/* Recording a reply is the second choice beside Send, so it is outlined. */
+button.secondary { background: transparent; color: var(--ink); border: 1px solid var(--line-2); }
+button.secondary:hover { background: var(--card); }
