@@ -1,6 +1,6 @@
 # B31 bill of materials
 
-Everything you need to build one kiPhone. The pictures are rendered from the [CAD assembly](../site/assets/handset.glb) and are not to scale. Rebuild them with `npm run parts` in [tools/viewer](../tools/viewer/).
+Everything you need to build one kiPhone. Most bought parts are shown as real photos. Their sources and licences are in [CREDITS.md](../site/assets/parts/CREDITS.md). Printed parts, and the few bought parts we have no photo of yet, are rendered from the [CAD assembly](../site/assets/handset.glb). Pictures are not to scale. Rebuild the renders with `npm run parts` in [tools/viewer](../tools/viewer/). It leaves the photos alone.
 
 > [!TIP]
 > Not ready to buy? Print the [full mock-up plate](../site/downloads/b31-kit.3mf) first. It includes a printed stand-in for every electronic part, so you and your kids can put a handset together and hold it before anything is ordered.

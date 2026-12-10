@@ -91,7 +91,8 @@ The home screen is a **ring of five cards**: Ask, Mom, Dad, Messages and Tools. 
 
 - The hero handset stands directly on the paper, cut out of its studio backdrop with a soft shadow. Its screen shows the firmware's New message frame, painted on with `python3 tools/brand/paint-screen.py`. Rebuild the cut-out with `python3 tools/brand/cut-hero.py`, then the social card with `node tools/brand/render-og.cjs`. Put the same frame on the 3D model's screen with `python3 tools/brand/screen-texture.py`.
 - Other product renders and CAD views sit on `--paper-2` or a pale grey-green plate.
-- The component pictures in [site/assets/parts](site/assets/parts/) are rendered from [the assembly](site/assets/handset.glb) with one camera angle and lighting. To rebuild them after a CAD change, run `npm ci` and `npm run parts` in [tools/viewer](tools/viewer/).
+- Bought parts in [site/assets/parts](site/assets/parts/) are real photos, cut out onto a clear background at 640 × 480 with no plate behind them. Only use a photo whose licence allows reuse, and record its source and licence in [CREDITS.md](site/assets/parts/CREDITS.md). If there is no such photo of the exact part, a photo of the same kind of part is fine, as long as CREDITS.md says so.
+- Printed parts, and bought parts still waiting for a photo, are rendered from [the assembly](site/assets/handset.glb) with one camera angle and lighting. To rebuild them after a CAD change, run `npm ci` and `npm run parts` in [tools/viewer](tools/viewer/). Files listed in CREDITS.md are skipped.
 - E-paper frames from [site/simulator/frames](site/simulator/frames/) are drawn at the panel's own resolution, so they scale smoothly; never set `image-rendering: pixelated` on them, which drops pixels when a frame is shown smaller.
 
 ## Motion
